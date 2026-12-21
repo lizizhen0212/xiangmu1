@@ -560,3 +560,195 @@ body.has-panel { overflow: hidden; }
   .toasts { left: 12px; bottom: 12px; }
   .day__count { left: 6px; bottom: 5px; }
 }
+
+/* ---------- 模块 D：番茄学习钟 ---------- */
+
+.topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.focus-summary {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.pomo-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: none;
+  background: rgba(18, 22, 40, .42);
+}
+
+.pomo-scrim.is-open { display: block; }
+
+.pomo-modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 51;
+  display: none;
+  width: min(460px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  transform: translate(-50%, -50%);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(18, 22, 40, .22);
+}
+
+.pomo-modal.is-open { display: block; }
+
+.pomo-modal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px 18px 10px;
+}
+
+.pomo-modal__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.pomo-modal__body { padding: 0 18px 18px; }
+
+.pomo-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  margin-bottom: 16px;
+  background: #f3f5fb;
+  border-radius: 11px;
+}
+
+.pomo-tab {
+  flex: 1 1 0;
+  padding: 7px 8px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--muted);
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+
+.pomo-tab:hover { color: var(--text); }
+
+.pomo-tab.is-active {
+  color: var(--text);
+  font-weight: 600;
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgba(20, 24, 46, .10);
+}
+
+.pomo-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.pomo-phase {
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.pomo-time {
+  margin: 6px 0 12px;
+  text-align: center;
+  font-size: 52px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: 1px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pomo-progress {
+  height: 5px;
+  margin-bottom: 16px;
+  overflow: hidden;
+  background: #edf0f8;
+  border-radius: 999px;
+}
+
+.pomo-progress[hidden] { display: none; }
+
+.pomo-progress span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--accent);
+  border-radius: inherit;
+  transition: width .25s linear;
+}
+
+.pomo-controls {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.pomo-controls .btn {
+  padding: 8px 18px;
+  font-size: 13px;
+}
+
+.pomo-row { display: block; margin-bottom: 12px; }
+
+.pomo-config {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-bottom: 12px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.pomo-config[hidden] { display: none; }
+
+.pomo-config__item { display: inline-flex; align-items: center; gap: 6px; }
+
+.pomo-config__item .field__input--single {
+  width: 64px;
+  min-height: 0;
+  padding: 5px 8px;
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.pomo-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.pomo-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  margin-top: 6px;
+  border-top: 1px dashed var(--line);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.pomo-sound { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+
+.pomo-today { text-align: right; }
+
+@media (max-width: 680px) {
+  .pomo-time { font-size: 44px; }
+  .topbar__actions { width: auto; }
+}
