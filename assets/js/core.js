@@ -166,6 +166,8 @@ let ttLastParse = null;
 let setModalOpen = false;
 let backupPending = null;
 
+let goals = {};
+
 /* ---------------- 存储 ---------------- */
 
 function readJSON(key, fallback) {

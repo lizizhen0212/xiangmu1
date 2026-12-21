@@ -72,6 +72,13 @@ function render() {
       cell.appendChild(bar);
     }
 
+    if (typeof hasGoalDueOn === 'function' && hasGoalDueOn(key)) {
+      const flag = document.createElement('span');
+      flag.className = 'day__goal';
+      flag.title = '有目标在今天截止';
+      cell.appendChild(flag);
+    }
+
     frag.appendChild(cell);
   }
 
@@ -85,13 +92,15 @@ function updateMonthMeta() {
   const memoCount = countMemosIn(year, month);
   const evtCount = countEventsIn(year, month);
   const schedCount = timetable ? countScheduleEntriesInMonth(year, month) : 0;
+  const goalCount = typeof countGoalsDueInMonth === 'function' ? countGoalsDueInMonth(year, month) : 0;
 
   const parts = [];
   if (memoCount) parts.push(`${memoCount} 条备忘`);
   if (evtCount) parts.push(`${evtCount} 个事件`);
   if (schedCount) parts.push(`${schedCount} 个日程`);
+  if (goalCount) parts.push(`${goalCount} 个目标截止`);
   dom.monthMeta.textContent = parts.length ? `本月 ${parts.join(' · ')}` : '';
-  dom.emptyHint.hidden = memoCount > 0 || evtCount > 0 || schedCount > 0;
+  dom.emptyHint.hidden = memoCount > 0 || evtCount > 0 || schedCount > 0 || goalCount > 0;
 }
 
 function updateDayVisual(key) {
@@ -133,6 +142,7 @@ function openPanel(key) {
   renderAgenda();
   renderFocusSummary();
   renderScheduleList();
+  if (typeof renderPanelGoals === 'function') renderPanelGoals();
 
   dom.panel.classList.add('is-open');
   dom.panel.setAttribute('aria-hidden', 'false');
