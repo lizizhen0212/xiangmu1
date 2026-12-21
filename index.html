@@ -7,49 +7,249 @@
   <link rel="stylesheet" href="assets/style.css" />
 </head>
 <body>
-  <div class="app">
-    <header class="topbar">
-      <div class="brand">
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar__brand">
         <span class="brand__mark" aria-hidden="true">日</span>
-        <div class="brand__text">
-          <h1 class="brand__title">学习工作台</h1>
-          <p class="brand__sub">模块 A · 学习日历　|　模块 B · 每日日程表　|　模块 C · 事件提醒　|　模块 D · 番茄钟</p>
+        <div>
+          <div class="sidebar__title">学习工作台</div>
+          <div class="sidebar__sub">学习 · 日程 · 专注</div>
         </div>
       </div>
-      <div class="topbar__actions">
-        <button class="btn btn--ghost" id="timetableBtn" type="button">日程表</button>
-        <button class="btn btn--ghost" id="pomodoroBtn" type="button">番茄钟</button>
-        <button class="btn btn--ghost" id="todayBtn" type="button">回到今天</button>
-        <button class="btn btn--ghost" id="settingsBtn" type="button">设置</button>
-      </div>
-    </header>
 
-    <div class="notice" id="notice" hidden>
-      <span class="notice__icon" aria-hidden="true">⚠</span>
-      <span class="notice__text" id="noticeText"></span>
-      <button class="btn btn--mini" id="noticeClose" type="button">知道了</button>
+      <nav class="side-nav" aria-label="模块导航">
+        <button class="side-nav__item is-active" id="navCalendarBtn" data-nav="calendar" type="button">
+          <span class="side-nav__icon" aria-hidden="true">📅</span> 日历
+        </button>
+        <button class="side-nav__item" id="timetableBtn" data-nav="timetable" type="button">
+          <span class="side-nav__icon" aria-hidden="true">🗓</span> 日程表
+        </button>
+        <button class="side-nav__item" id="pomodoroBtn" data-nav="pomodoro" type="button">
+          <span class="side-nav__icon" aria-hidden="true">⏱</span> 番茄钟
+        </button>
+        <button class="side-nav__item" id="settingsBtn" data-nav="settings" type="button">
+          <span class="side-nav__icon" aria-hidden="true">⚙</span> 设置
+        </button>
+      </nav>
+
+      <div class="sidebar__foot">
+        <div class="sidebar__stat" id="sideToday">今日专注 0 次 · 0 分钟</div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="app-header">
+        <div class="app-header__title">
+          <h2 id="viewTitle">日历</h2>
+          <p id="viewSub">模块 A · 学习日历</p>
+        </div>
+        <div class="app-header__actions">
+          <button class="btn btn--ghost" id="todayBtn" type="button">回到今天</button>
+          <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换主题">
+            <span id="themeIcon" aria-hidden="true">🌙</span>
+            <span id="themeLabel">深色模式</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content" id="content">
+        <!-- 日历视图 -->
+        <section class="view is-open" id="viewCalendar" data-view="calendar">
+          <div class="notice" id="notice" hidden>
+            <span class="notice__icon" aria-hidden="true">⚠</span>
+            <span class="notice__text" id="noticeText"></span>
+            <button class="btn btn--mini" id="noticeClose" type="button">知道了</button>
+          </div>
+
+          <div class="board">
+            <div class="board__head">
+              <div class="month-nav">
+                <button class="btn btn--icon" id="prevBtn" type="button" aria-label="上一个月">‹</button>
+                <h2 class="month-nav__label" id="monthLabel">—</h2>
+                <button class="btn btn--icon" id="nextBtn" type="button" aria-label="下一个月">›</button>
+              </div>
+              <p class="board__meta" id="monthMeta"></p>
+            </div>
+
+            <div class="weekdays" aria-hidden="true">
+              <span>一</span><span>二</span><span>三</span><span>四</span>
+              <span>五</span><span>六</span><span>日</span>
+            </div>
+
+            <div class="grid" id="grid" aria-label="月历"></div>
+
+            <p class="empty-hint" id="emptyHint" hidden>这个月还没有记录，点任意一天开始写吧。</p>
+          </div>
+        </section>
+
+        <!-- 日程表视图 -->
+        <section class="view tt-view" id="ttModal" data-view="timetable" role="region" aria-label="每日日程表">
+          <header class="tt-modal__head">
+            <h2 class="tt-modal__title" id="ttTitle">每日日程表</h2>
+            <button class="btn btn--icon" id="ttClose" type="button" aria-label="返回日历">✕</button>
+          </header>
+
+          <div class="tt-modal__body">
+            <div class="tt-toolbar">
+              <div class="tt-weeknav">
+                <button class="btn btn--icon" id="ttPrevWeek" type="button" aria-label="上一周">‹</button>
+                <span class="tt-weeklabel" id="ttWeekLabel"></span>
+                <button class="btn btn--icon" id="ttNextWeek" type="button" aria-label="下一周">›</button>
+                <button class="btn btn--mini" id="ttThisWeek" type="button">本周</button>
+              </div>
+              <div class="tt-tools">
+                <button class="btn btn--mini" id="ttImportBtn" type="button">导入课表</button>
+                <button class="btn btn--mini" id="ttPeriodsToggle" type="button">节次时间</button>
+                <button class="btn btn--mini" id="ttPrintBtn" type="button">打印本周</button>
+                <button class="btn btn--mini" id="ttPrintDayBtn" type="button">打印当天</button>
+              </div>
+            </div>
+
+            <div class="tt-toolbar tt-toolbar--template">
+              <span class="tt-toolbar__label">模板</span>
+              <select class="field__input field__input--single tt-select" id="ttTemplate"></select>
+              <span class="tt-toolbar__label">套用到</span>
+              <select class="field__input field__input--single tt-select" id="ttApplyTarget"></select>
+              <button class="btn btn--mini btn--primary" id="ttApplyTemplate" type="button">套用</button>
+            </div>
+
+            <div class="tt-periods" id="ttPeriods" hidden></div>
+
+            <div class="tt-grid" id="ttGrid"></div>
+
+            <form class="tt-blockform" id="ttBlockForm" hidden>
+              <h3 class="tt-blockform__title" id="ttBlockFormTitle">新增日程</h3>
+              <div class="tt-blockform__row">
+                <label class="field field--tight">标题
+                  <input class="field__input field__input--single" id="ttBlockTitle" type="text" maxlength="60" placeholder="例如：复习线代" />
+                </label>
+                <label class="field field--tight">日期
+                  <input class="field__input field__input--single" id="ttBlockDate" type="date" />
+                </label>
+              </div>
+              <div class="tt-blockform__row">
+                <label class="field field--tight">开始
+                  <input class="field__input field__input--single" id="ttBlockStart" type="time" />
+                </label>
+                <label class="field field--tight">结束
+                  <input class="field__input field__input--single" id="ttBlockEnd" type="time" />
+                </label>
+              </div>
+              <label class="field field--tight">备注
+                <input class="field__input field__input--single" id="ttBlockNote" type="text" maxlength="80" />
+              </label>
+              <p class="form-error" id="ttBlockError" hidden></p>
+              <div class="event-form__actions">
+                <button class="btn" id="ttBlockCancel" type="button">取消</button>
+                <button class="btn" id="ttBlockDelete" type="button" hidden>删除</button>
+                <button class="btn btn--primary" id="ttBlockSave" type="submit">保存</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- 番茄钟视图 -->
+        <section class="view pomo-view" id="pomoModal" data-view="pomodoro" role="region" aria-label="番茄学习钟">
+          <header class="pomo-modal__head">
+            <h2 class="pomo-modal__title" id="pomoTitle">番茄学习钟</h2>
+            <button class="btn btn--icon" id="pomoClose" type="button" aria-label="返回日历">✕</button>
+          </header>
+
+          <div class="pomo-modal__body">
+            <div class="pomo-tabs" role="tablist" aria-label="计时模式">
+              <button class="pomo-tab is-active" type="button" role="tab" data-mode="pomodoro" aria-selected="true">番茄</button>
+              <button class="pomo-tab" type="button" role="tab" data-mode="countdown" aria-selected="false">倒计时</button>
+              <button class="pomo-tab" type="button" role="tab" data-mode="countup" aria-selected="false">正计时</button>
+            </div>
+
+            <p class="pomo-phase" id="pomoPhase">专注 · 未开始</p>
+            <div class="pomo-time" id="pomoTime">25:00</div>
+
+            <div class="pomo-progress" id="pomoProgressWrap" aria-hidden="true">
+              <span id="pomoProgress"></span>
+            </div>
+
+            <div class="pomo-controls">
+              <button class="btn btn--primary" id="pomoStart" type="button">开始</button>
+              <button class="btn" id="pomoReset" type="button" hidden>重置</button>
+              <button class="btn" id="pomoSkip" type="button" hidden>跳过</button>
+              <button class="btn" id="pomoEnd" type="button" hidden>结束并记录</button>
+            </div>
+
+            <label class="pomo-row">
+              <span class="field__label">关联事件（可选，今天未完成）</span>
+              <select class="field__input field__input--single" id="pomoEvent"></select>
+            </label>
+
+            <div class="pomo-config" id="pomoConfigPomodoro">
+              <label class="pomo-config__item">专注
+                <input class="field__input field__input--single" id="pomoFocus" type="number" min="1" max="180" step="1" /> 分钟
+              </label>
+              <label class="pomo-config__item">短休
+                <input class="field__input field__input--single" id="pomoShort" type="number" min="1" max="60" step="1" /> 分钟
+              </label>
+              <label class="pomo-config__item">长休
+                <input class="field__input field__input--single" id="pomoLong" type="number" min="1" max="180" step="1" /> 分钟
+              </label>
+              <label class="pomo-config__item">轮数
+                <input class="field__input field__input--single" id="pomoRounds" type="number" min="1" max="12" step="1" /> 轮
+              </label>
+            </div>
+
+            <div class="pomo-config" id="pomoConfigCountdown" hidden>
+              <label class="pomo-config__item">倒计时
+                <input class="field__input field__input--single" id="pomoCustomMin" type="number" min="1" max="600" step="1" /> 分钟
+              </label>
+            </div>
+
+            <div class="pomo-config" id="pomoConfigCountup" hidden>
+              <p class="pomo-hint">点「结束并记录」才会写入记录，至少 1 分钟。</p>
+            </div>
+
+            <div class="pomo-footer">
+              <label class="pomo-sound"><input type="checkbox" id="pomoSound" /> 提示音</label>
+              <span class="pomo-today" id="pomoToday"></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 设置视图 -->
+        <section class="view set-view" id="setModal" data-view="settings" role="region" aria-label="设置">
+          <header class="pomo-modal__head">
+            <h2 class="pomo-modal__title" id="setTitle">设置</h2>
+            <button class="btn btn--icon" id="setClose" type="button" aria-label="返回日历">✕</button>
+          </header>
+          <div class="pomo-modal__body">
+            <h3 class="set-section__title">数据备份</h3>
+            <p class="set-hint">所有数据只保存在这台电脑的浏览器里。导出一份 JSON 备份，换电脑或清理浏览器后可以再导入恢复。</p>
+            <div class="set-row">
+              <button class="btn btn--primary" id="backupExport" type="button">导出备份</button>
+              <label class="btn">
+                导入备份
+                <input id="backupImportFile" type="file" accept=".json,application/json" hidden />
+              </label>
+            </div>
+            <p class="form-error" id="backupMsg" hidden></p>
+            <div class="set-confirm" id="backupConfirm" hidden>
+              <p class="set-confirm__text" id="backupConfirmText"></p>
+              <div class="event-form__actions">
+                <button class="btn" id="backupConfirmCancel" type="button">取消</button>
+                <button class="btn btn--primary" id="backupConfirmYes" type="button">确认覆盖</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
     </div>
-
-    <main class="board">
-      <div class="board__head">
-        <div class="month-nav">
-          <button class="btn btn--icon" id="prevBtn" type="button" aria-label="上一个月">‹</button>
-          <h2 class="month-nav__label" id="monthLabel">—</h2>
-          <button class="btn btn--icon" id="nextBtn" type="button" aria-label="下一个月">›</button>
-        </div>
-        <p class="board__meta" id="monthMeta"></p>
-      </div>
-
-      <div class="weekdays" aria-hidden="true">
-        <span>一</span><span>二</span><span>三</span><span>四</span>
-        <span>五</span><span>六</span><span>日</span>
-      </div>
-
-      <div class="grid" id="grid" aria-label="月历"></div>
-
-      <p class="empty-hint" id="emptyHint" hidden>这个月还没有记录，点任意一天开始写吧。</p>
-    </main>
   </div>
+
+  <!-- 移动端底部导航 -->
+  <nav class="mobile-nav" aria-label="移动端模块导航">
+    <button class="mobile-nav__item is-active" data-nav="calendar" type="button"><span aria-hidden="true">📅</span><span>日历</span></button>
+    <button class="mobile-nav__item" data-nav="timetable" type="button"><span aria-hidden="true">🗓</span><span>日程表</span></button>
+    <button class="mobile-nav__item" data-nav="pomodoro" type="button"><span aria-hidden="true">⏱</span><span>番茄钟</span></button>
+    <button class="mobile-nav__item" data-nav="settings" type="button"><span aria-hidden="true">⚙</span><span>设置</span></button>
+  </nav>
 
   <div class="scrim" id="scrim" hidden></div>
 
@@ -119,139 +319,12 @@
     </div>
   </aside>
 
-  <div class="pomo-scrim" id="pomoScrim"></div>
+  <!-- 占位 scrim：视图化后不再显示，但保留元素供脚本引用 -->
+  <div class="pomo-scrim" id="pomoScrim" hidden></div>
+  <div class="tt-scrim" id="ttScrim" hidden></div>
+  <div class="set-scrim" id="setScrim" hidden></div>
 
-  <section class="pomo-modal" id="pomoModal" role="dialog" aria-modal="true" aria-labelledby="pomoTitle" aria-hidden="true">
-    <header class="pomo-modal__head">
-      <h2 class="pomo-modal__title" id="pomoTitle">番茄学习钟</h2>
-      <button class="btn btn--icon" id="pomoClose" type="button" aria-label="关闭">✕</button>
-    </header>
-
-    <div class="pomo-modal__body">
-      <div class="pomo-tabs" role="tablist" aria-label="计时模式">
-        <button class="pomo-tab is-active" type="button" role="tab" data-mode="pomodoro" aria-selected="true">番茄</button>
-        <button class="pomo-tab" type="button" role="tab" data-mode="countdown" aria-selected="false">倒计时</button>
-        <button class="pomo-tab" type="button" role="tab" data-mode="countup" aria-selected="false">正计时</button>
-      </div>
-
-      <p class="pomo-phase" id="pomoPhase">专注 · 未开始</p>
-      <div class="pomo-time" id="pomoTime">25:00</div>
-
-      <div class="pomo-progress" id="pomoProgressWrap" aria-hidden="true">
-        <span id="pomoProgress"></span>
-      </div>
-
-      <div class="pomo-controls">
-        <button class="btn btn--primary" id="pomoStart" type="button">开始</button>
-        <button class="btn" id="pomoReset" type="button" hidden>重置</button>
-        <button class="btn" id="pomoSkip" type="button" hidden>跳过</button>
-        <button class="btn" id="pomoEnd" type="button" hidden>结束并记录</button>
-      </div>
-
-      <label class="pomo-row">
-        <span class="field__label">关联事件（可选，今天未完成）</span>
-        <select class="field__input field__input--single" id="pomoEvent"></select>
-      </label>
-
-      <div class="pomo-config" id="pomoConfigPomodoro">
-        <label class="pomo-config__item">专注
-          <input class="field__input field__input--single" id="pomoFocus" type="number" min="1" max="180" step="1" /> 分钟
-        </label>
-        <label class="pomo-config__item">短休
-          <input class="field__input field__input--single" id="pomoShort" type="number" min="1" max="60" step="1" /> 分钟
-        </label>
-        <label class="pomo-config__item">长休
-          <input class="field__input field__input--single" id="pomoLong" type="number" min="1" max="180" step="1" /> 分钟
-        </label>
-        <label class="pomo-config__item">轮数
-          <input class="field__input field__input--single" id="pomoRounds" type="number" min="1" max="12" step="1" /> 轮
-        </label>
-      </div>
-
-      <div class="pomo-config" id="pomoConfigCountdown" hidden>
-        <label class="pomo-config__item">倒计时
-          <input class="field__input field__input--single" id="pomoCustomMin" type="number" min="1" max="600" step="1" /> 分钟
-        </label>
-      </div>
-
-      <div class="pomo-config" id="pomoConfigCountup" hidden>
-        <p class="pomo-hint">点「结束并记录」才会写入记录，至少 1 分钟。</p>
-      </div>
-
-      <div class="pomo-footer">
-        <label class="pomo-sound"><input type="checkbox" id="pomoSound" /> 提示音</label>
-        <span class="pomo-today" id="pomoToday"></span>
-      </div>
-    </div>
-  </section>
-
-  <div class="tt-scrim" id="ttScrim"></div>
-
-  <section class="tt-modal" id="ttModal" role="dialog" aria-modal="true" aria-labelledby="ttTitle" aria-hidden="true">
-    <header class="tt-modal__head">
-      <h2 class="tt-modal__title" id="ttTitle">每日日程表</h2>
-      <button class="btn btn--icon" id="ttClose" type="button" aria-label="关闭">✕</button>
-    </header>
-
-    <div class="tt-modal__body">
-      <div class="tt-toolbar">
-        <div class="tt-weeknav">
-          <button class="btn btn--icon" id="ttPrevWeek" type="button" aria-label="上一周">‹</button>
-          <span class="tt-weeklabel" id="ttWeekLabel"></span>
-          <button class="btn btn--icon" id="ttNextWeek" type="button" aria-label="下一周">›</button>
-          <button class="btn btn--mini" id="ttThisWeek" type="button">本周</button>
-        </div>
-        <div class="tt-tools">
-          <button class="btn btn--mini" id="ttImportBtn" type="button">导入课表</button>
-          <button class="btn btn--mini" id="ttPeriodsToggle" type="button">节次时间</button>
-          <button class="btn btn--mini" id="ttPrintBtn" type="button">打印本周</button>
-          <button class="btn btn--mini" id="ttPrintDayBtn" type="button">打印当天</button>
-        </div>
-      </div>
-
-      <div class="tt-toolbar tt-toolbar--template">
-        <span class="tt-toolbar__label">模板</span>
-        <select class="field__input field__input--single tt-select" id="ttTemplate"></select>
-        <span class="tt-toolbar__label">套用到</span>
-        <select class="field__input field__input--single tt-select" id="ttApplyTarget"></select>
-        <button class="btn btn--mini btn--primary" id="ttApplyTemplate" type="button">套用</button>
-      </div>
-
-      <div class="tt-periods" id="ttPeriods" hidden></div>
-
-      <div class="tt-grid" id="ttGrid"></div>
-
-      <form class="tt-blockform" id="ttBlockForm" hidden>
-        <h3 class="tt-blockform__title" id="ttBlockFormTitle">新增日程</h3>
-        <div class="tt-blockform__row">
-          <label class="field field--tight">标题
-            <input class="field__input field__input--single" id="ttBlockTitle" type="text" maxlength="60" placeholder="例如：复习线代" />
-          </label>
-          <label class="field field--tight">日期
-            <input class="field__input field__input--single" id="ttBlockDate" type="date" />
-          </label>
-        </div>
-        <div class="tt-blockform__row">
-          <label class="field field--tight">开始
-            <input class="field__input field__input--single" id="ttBlockStart" type="time" />
-          </label>
-          <label class="field field--tight">结束
-            <input class="field__input field__input--single" id="ttBlockEnd" type="time" />
-          </label>
-        </div>
-        <label class="field field--tight">备注
-          <input class="field__input field__input--single" id="ttBlockNote" type="text" maxlength="80" />
-        </label>
-        <p class="form-error" id="ttBlockError" hidden></p>
-        <div class="event-form__actions">
-          <button class="btn" id="ttBlockCancel" type="button">取消</button>
-          <button class="btn" id="ttBlockDelete" type="button" hidden>删除</button>
-          <button class="btn btn--primary" id="ttBlockSave" type="submit">保存</button>
-        </div>
-      </form>
-    </div>
-  </section>
-
+  <!-- 导入课表弹窗（临时操作，保留） -->
   <div class="tt-import-scrim" id="ttImportScrim"></div>
 
   <section class="tt-import" id="ttImportModal" role="dialog" aria-modal="true" aria-labelledby="ttImportTitle" aria-hidden="true">
@@ -285,38 +358,16 @@
     </div>
   </section>
 
-  <div class="set-scrim" id="setScrim"></div>
-
-  <section class="set-modal" id="setModal" role="dialog" aria-modal="true" aria-labelledby="setTitle" aria-hidden="true">
-    <header class="pomo-modal__head">
-      <h2 class="pomo-modal__title" id="setTitle">设置</h2>
-      <button class="btn btn--icon" id="setClose" type="button" aria-label="关闭">✕</button>
-    </header>
-    <div class="pomo-modal__body">
-      <h3 class="set-section__title">数据备份</h3>
-      <p class="set-hint">所有数据只保存在这台电脑的浏览器里。导出一份 JSON 备份，换电脑或清理浏览器后可以再导入恢复。</p>
-      <div class="set-row">
-        <button class="btn btn--primary" id="backupExport" type="button">导出备份</button>
-        <label class="btn">
-          导入备份
-          <input id="backupImportFile" type="file" accept=".json,application/json" hidden />
-        </label>
-      </div>
-      <p class="form-error" id="backupMsg" hidden></p>
-      <div class="set-confirm" id="backupConfirm" hidden>
-        <p class="set-confirm__text" id="backupConfirmText"></p>
-        <div class="event-form__actions">
-          <button class="btn" id="backupConfirmCancel" type="button">取消</button>
-          <button class="btn btn--primary" id="backupConfirmYes" type="button">确认覆盖</button>
-        </div>
-      </div>
-    </div>
-  </section>
-
   <div class="print-area" id="printArea"></div>
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script src="assets/app.js"></script>
+  <script src="assets/js/core.js"></script>
+  <script src="assets/js/calendar.js"></script>
+  <script src="assets/js/events.js"></script>
+  <script src="assets/js/pomodoro.js"></script>
+  <script src="assets/js/timetable.js"></script>
+  <script src="assets/js/settings.js"></script>
+  <script src="assets/js/shell.js"></script>
 </body>
 </html>
