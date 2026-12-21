@@ -13,10 +13,11 @@
         <span class="brand__mark" aria-hidden="true">日</span>
         <div class="brand__text">
           <h1 class="brand__title">学习工作台</h1>
-          <p class="brand__sub">模块 A · 学习日历　|　模块 C · 事件提醒　|　模块 D · 番茄钟</p>
+          <p class="brand__sub">模块 A · 学习日历　|　模块 B · 每日日程表　|　模块 C · 事件提醒　|　模块 D · 番茄钟</p>
         </div>
       </div>
       <div class="topbar__actions">
+        <button class="btn btn--ghost" id="timetableBtn" type="button">日程表</button>
         <button class="btn btn--ghost" id="pomodoroBtn" type="button">番茄钟</button>
         <button class="btn btn--ghost" id="todayBtn" type="button">回到今天</button>
       </div>
@@ -103,6 +104,14 @@
       </section>
 
       <section class="panel__section">
+        <div class="section-head">
+          <h3 class="panel__sectionTitle">日程</h3>
+          <button class="btn btn--mini" id="addBlockBtn" type="button">＋ 日程</button>
+        </div>
+        <ul class="agenda" id="scheduleList"></ul>
+      </section>
+
+      <section class="panel__section">
         <h3 class="panel__sectionTitle">专注</h3>
         <p class="focus-summary" id="focusSummary">专注：0 次 · 0 分钟</p>
       </section>
@@ -174,6 +183,108 @@
       </div>
     </div>
   </section>
+
+  <div class="tt-scrim" id="ttScrim"></div>
+
+  <section class="tt-modal" id="ttModal" role="dialog" aria-modal="true" aria-labelledby="ttTitle" aria-hidden="true">
+    <header class="tt-modal__head">
+      <h2 class="tt-modal__title" id="ttTitle">每日日程表</h2>
+      <button class="btn btn--icon" id="ttClose" type="button" aria-label="关闭">✕</button>
+    </header>
+
+    <div class="tt-modal__body">
+      <div class="tt-toolbar">
+        <div class="tt-weeknav">
+          <button class="btn btn--icon" id="ttPrevWeek" type="button" aria-label="上一周">‹</button>
+          <span class="tt-weeklabel" id="ttWeekLabel"></span>
+          <button class="btn btn--icon" id="ttNextWeek" type="button" aria-label="下一周">›</button>
+          <button class="btn btn--mini" id="ttThisWeek" type="button">本周</button>
+        </div>
+        <div class="tt-tools">
+          <button class="btn btn--mini" id="ttImportBtn" type="button">导入课表</button>
+          <button class="btn btn--mini" id="ttPeriodsToggle" type="button">节次时间</button>
+          <button class="btn btn--mini" id="ttPrintBtn" type="button">打印本周</button>
+          <button class="btn btn--mini" id="ttPrintDayBtn" type="button">打印当天</button>
+        </div>
+      </div>
+
+      <div class="tt-toolbar tt-toolbar--template">
+        <span class="tt-toolbar__label">模板</span>
+        <select class="field__input field__input--single tt-select" id="ttTemplate"></select>
+        <span class="tt-toolbar__label">套用到</span>
+        <select class="field__input field__input--single tt-select" id="ttApplyTarget"></select>
+        <button class="btn btn--mini btn--primary" id="ttApplyTemplate" type="button">套用</button>
+      </div>
+
+      <div class="tt-periods" id="ttPeriods" hidden></div>
+
+      <div class="tt-grid" id="ttGrid"></div>
+
+      <form class="tt-blockform" id="ttBlockForm" hidden>
+        <h3 class="tt-blockform__title" id="ttBlockFormTitle">新增日程</h3>
+        <div class="tt-blockform__row">
+          <label class="field field--tight">标题
+            <input class="field__input field__input--single" id="ttBlockTitle" type="text" maxlength="60" placeholder="例如：复习线代" />
+          </label>
+          <label class="field field--tight">日期
+            <input class="field__input field__input--single" id="ttBlockDate" type="date" />
+          </label>
+        </div>
+        <div class="tt-blockform__row">
+          <label class="field field--tight">开始
+            <input class="field__input field__input--single" id="ttBlockStart" type="time" />
+          </label>
+          <label class="field field--tight">结束
+            <input class="field__input field__input--single" id="ttBlockEnd" type="time" />
+          </label>
+        </div>
+        <label class="field field--tight">备注
+          <input class="field__input field__input--single" id="ttBlockNote" type="text" maxlength="80" />
+        </label>
+        <p class="form-error" id="ttBlockError" hidden></p>
+        <div class="event-form__actions">
+          <button class="btn" id="ttBlockCancel" type="button">取消</button>
+          <button class="btn" id="ttBlockDelete" type="button" hidden>删除</button>
+          <button class="btn btn--primary" id="ttBlockSave" type="submit">保存</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <div class="tt-import-scrim" id="ttImportScrim"></div>
+
+  <section class="tt-import" id="ttImportModal" role="dialog" aria-modal="true" aria-labelledby="ttImportTitle" aria-hidden="true">
+    <header class="tt-modal__head">
+      <h2 class="tt-modal__title" id="ttImportTitle">导入课表</h2>
+      <button class="btn btn--icon" id="ttImportClose" type="button" aria-label="关闭">✕</button>
+    </header>
+    <div class="tt-import__body">
+      <p class="tt-hint">
+        列顺序：课程名, 教师, 地点, 星期, 开始节次, 结束节次。<br />
+        星期写 1–7 或 周一–周日；一行一门课，课表按每周重复。
+      </p>
+      <div class="tt-import__row">
+        <button class="btn btn--mini" id="ttDownloadCsv" type="button">下载 CSV 模板</button>
+        <label class="btn btn--mini">
+          选择 CSV 文件
+          <input id="ttCsvFile" type="file" accept=".csv,text/csv" hidden />
+        </label>
+        <button class="btn btn--mini" id="ttClearCourses" type="button">清空课表</button>
+      </div>
+      <label class="field field--tight">
+        <span class="field__label">或直接粘贴文本（CSV / Excel 复制的制表符文本均可）</span>
+        <textarea class="field__input" id="ttPaste" rows="6" placeholder="高等数学,张老师,A101,1,1,2&#10;大学英语,李老师,B203,3,3,4"></textarea>
+      </label>
+      <p class="form-error" id="ttImportMsg" hidden></p>
+      <div class="tt-import__actions">
+        <label class="tt-radio"><input type="radio" name="ttImportMode" value="replace" checked /> 覆盖现有课表</label>
+        <label class="tt-radio"><input type="radio" name="ttImportMode" value="append" /> 追加</label>
+        <button class="btn btn--primary" id="ttImportParse" type="button">解析并导入</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="print-area" id="printArea"></div>
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
