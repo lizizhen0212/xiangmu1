@@ -12,6 +12,7 @@ const EVENT_KEY = 'study-calendar:events:v1';
 const SETTING_KEY = 'study-calendar:settings:v1';
 const POMO_KEY = 'study-calendar:pomodoro:v1';
 const FOCUSLOG_KEY = 'study-calendar:focuslog:v1';
+const TT_KEY = 'study-calendar:timetable:v1';
 
 const BASE_TITLE = '学习工作台 · 日历';
 const WEEKDAY_CN = ['日', '一', '二', '三', '四', '五', '六'];
@@ -75,6 +76,49 @@ const pomoEls = {
   today: document.getElementById('pomoToday'),
 };
 
+const ttEls = {
+  btn: document.getElementById('timetableBtn'),
+  close: document.getElementById('ttClose'),
+  scrim: document.getElementById('ttScrim'),
+  modal: document.getElementById('ttModal'),
+  weekLabel: document.getElementById('ttWeekLabel'),
+  prevWeek: document.getElementById('ttPrevWeek'),
+  nextWeek: document.getElementById('ttNextWeek'),
+  thisWeek: document.getElementById('ttThisWeek'),
+  importBtn: document.getElementById('ttImportBtn'),
+  periodsToggle: document.getElementById('ttPeriodsToggle'),
+  periods: document.getElementById('ttPeriods'),
+  printBtn: document.getElementById('ttPrintBtn'),
+  printDayBtn: document.getElementById('ttPrintDayBtn'),
+  template: document.getElementById('ttTemplate'),
+  applyTarget: document.getElementById('ttApplyTarget'),
+  applyTemplate: document.getElementById('ttApplyTemplate'),
+  grid: document.getElementById('ttGrid'),
+  blockForm: document.getElementById('ttBlockForm'),
+  blockFormTitle: document.getElementById('ttBlockFormTitle'),
+  blockTitle: document.getElementById('ttBlockTitle'),
+  blockDate: document.getElementById('ttBlockDate'),
+  blockStart: document.getElementById('ttBlockStart'),
+  blockEnd: document.getElementById('ttBlockEnd'),
+  blockNote: document.getElementById('ttBlockNote'),
+  blockError: document.getElementById('ttBlockError'),
+  blockCancel: document.getElementById('ttBlockCancel'),
+  blockDelete: document.getElementById('ttBlockDelete'),
+  importScrim: document.getElementById('ttImportScrim'),
+  importModal: document.getElementById('ttImportModal'),
+  importClose: document.getElementById('ttImportClose'),
+  downloadCsv: document.getElementById('ttDownloadCsv'),
+  csvFile: document.getElementById('ttCsvFile'),
+  clearCourses: document.getElementById('ttClearCourses'),
+  paste: document.getElementById('ttPaste'),
+  importMsg: document.getElementById('ttImportMsg'),
+  importParse: document.getElementById('ttImportParse'),
+  importModes: Array.from(document.querySelectorAll('input[name="ttImportMode"]')),
+  printArea: document.getElementById('printArea'),
+  scheduleList: document.getElementById('scheduleList'),
+  addBlockBtn: document.getElementById('addBlockBtn'),
+};
+
 /* ---------------- 状态 ---------------- */
 
 const state = {
@@ -99,6 +143,15 @@ let pomo = loadPomo();
 let pomoModalOpen = false;
 let pomoNowOverride = null;
 let pomoAudioCtx = null;
+
+/* ---------------- 模块 B 状态 ---------------- */
+
+let timetable = null;
+let ttModalOpen = false;
+let ttImportOpen = false;
+let ttWeekStart = null;
+let ttEditingBlockId = null;
+let ttLastParse = null;
 
 /* ---------------- 存储 ---------------- */
 
@@ -267,6 +320,12 @@ function render() {
       cell.appendChild(badge);
     }
 
+    if (timetable && hasScheduleOn(key)) {
+      const bar = document.createElement('span');
+      bar.className = 'day__sched';
+      cell.appendChild(bar);
+    }
+
     frag.appendChild(cell);
   }
 
@@ -279,12 +338,14 @@ function updateMonthMeta() {
   const month = state.view.getMonth();
   const memoCount = countMemosIn(year, month);
   const evtCount = countEventsIn(year, month);
+  const schedCount = timetable ? countScheduleEntriesInMonth(year, month) : 0;
 
   const parts = [];
   if (memoCount) parts.push(`${memoCount} 条备忘`);
   if (evtCount) parts.push(`${evtCount} 个事件`);
+  if (schedCount) parts.push(`${schedCount} 个日程`);
   dom.monthMeta.textContent = parts.length ? `本月 ${parts.join(' · ')}` : '';
-  dom.emptyHint.hidden = memoCount > 0 || evtCount > 0;
+  dom.emptyHint.hidden = memoCount > 0 || evtCount > 0 || schedCount > 0;
 }
 
 function updateDayVisual(key) {
@@ -325,6 +386,7 @@ function openPanel(key) {
   render();
   renderAgenda();
   renderFocusSummary();
+  renderScheduleList();
 
   dom.panel.classList.add('is-open');
   dom.panel.setAttribute('aria-hidden', 'false');
@@ -1200,6 +1262,1064 @@ function initPomodoro() {
   setInterval(runPomoTick, 250);
 }
 
+/* ---------------- 模块 B：每日日程表 ---------------- */
+
+const DEFAULT_TT_PERIODS = [
+  { start: '08:00', end: '08:45' },
+  { start: '08:55', end: '09:40' },
+  { start: '10:00', end: '10:45' },
+  { start: '10:55', end: '11:40' },
+  { start: '14:00', end: '14:45' },
+  { start: '14:55', end: '15:40' },
+  { start: '16:00', end: '16:45' },
+  { start: '16:55', end: '17:40' },
+  { start: '19:00', end: '19:45' },
+  { start: '19:55', end: '20:40' },
+  { start: '20:50', end: '21:35' },
+  { start: '21:45', end: '22:30' },
+];
+
+const TT_TEMPLATES = {
+  study: {
+    name: '学习日',
+    blocks: [
+      { start: '07:30', end: '08:00', title: '早读' },
+      { start: '08:00', end: '11:30', title: '上午学习' },
+      { start: '14:00', end: '17:30', title: '下午学习' },
+      { start: '19:00', end: '22:00', title: '晚自习' },
+    ],
+  },
+  classday: {
+    name: '上课日',
+    blocks: [
+      { start: '08:00', end: '11:40', title: '上午上课' },
+      { start: '14:00', end: '17:40', title: '下午上课' },
+      { start: '19:00', end: '21:35', title: '晚自习' },
+    ],
+  },
+  weekend: {
+    name: '周末',
+    blocks: [
+      { start: '09:00', end: '11:30', title: '上午复习' },
+      { start: '14:00', end: '17:00', title: '下午学习' },
+      { start: '19:00', end: '21:00', title: '晚间复习' },
+    ],
+  },
+  empty: { name: '空白', blocks: [] },
+};
+
+function isValidTime(value) {
+  return typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+}
+
+function isValidDateKey(value) {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
+function defaultTimetable() {
+  return {
+    periods: DEFAULT_TT_PERIODS.map((p) => ({ start: p.start, end: p.end })),
+    courses: {},
+    blocks: {},
+  };
+}
+
+function normalizeTimetable(raw) {
+  const def = defaultTimetable();
+  if (!raw || typeof raw !== 'object') return def;
+
+  const periods = Array.isArray(raw.periods) && raw.periods.length === DEFAULT_TT_PERIODS.length
+    ? raw.periods.map((p, i) => ({
+        start: p && isValidTime(p.start) ? p.start : DEFAULT_TT_PERIODS[i].start,
+        end: p && isValidTime(p.end) ? p.end : DEFAULT_TT_PERIODS[i].end,
+      }))
+    : def.periods;
+
+  const courses = {};
+  if (raw.courses && typeof raw.courses === 'object') {
+    Object.keys(raw.courses).forEach((id) => {
+      const c = raw.courses[id];
+      if (!c || typeof c !== 'object') return;
+      const weekday = clampInt(c.weekday, 0, 0, 7);
+      const startPeriod = clampInt(c.startPeriod, 0, 1, periods.length);
+      const endPeriod = clampInt(c.endPeriod, 0, 1, periods.length);
+      if (!weekday || !startPeriod || !endPeriod || startPeriod > endPeriod) return;
+      courses[id] = {
+        id,
+        name: typeof c.name === 'string' && c.name.trim() ? c.name.trim() : '未命名课程',
+        teacher: typeof c.teacher === 'string' ? c.teacher : '',
+        location: typeof c.location === 'string' ? c.location : '',
+        weekday,
+        startPeriod,
+        endPeriod,
+      };
+    });
+  }
+
+  const blocks = {};
+  if (raw.blocks && typeof raw.blocks === 'object') {
+    Object.keys(raw.blocks).forEach((id) => {
+      const b = raw.blocks[id];
+      if (!b || typeof b !== 'object') return;
+      if (!isValidDateKey(b.date) || !isValidTime(b.start) || !isValidTime(b.end)) return;
+      blocks[id] = {
+        id,
+        date: b.date,
+        start: b.start,
+        end: b.end,
+        title: typeof b.title === 'string' && b.title.trim() ? b.title.trim() : '未命名日程',
+        note: typeof b.note === 'string' ? b.note : '',
+      };
+    });
+  }
+
+  return { periods, courses, blocks };
+}
+
+function loadTimetable() {
+  return normalizeTimetable(readJSON(TT_KEY, null));
+}
+
+function persistTimetable() {
+  writeJSON(TT_KEY, timetable);
+}
+
+function ttDateFromKey(key) {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+function mondayOf(date) {
+  const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const off = (d.getDay() + 6) % 7;
+  d.setDate(d.getDate() - off);
+  return d;
+}
+
+function addDays(date, n) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + n);
+}
+
+function ttWeekDates() {
+  const out = [];
+  for (let i = 0; i < 7; i += 1) out.push(addDays(ttWeekStart, i));
+  return out;
+}
+
+function ttDayIndex(key) {
+  const wd = ttDateFromKey(key).getDay();
+  return wd === 0 ? 7 : wd;
+}
+
+function blockEntriesForDay(key) {
+  return Object.values(timetable.blocks)
+    .filter((b) => b.date === key)
+    .sort((a, b) => a.start.localeCompare(b.start))
+    .map((b) => ({
+      type: 'block',
+      id: b.id,
+      title: b.title,
+      start: b.start,
+      end: b.end,
+      note: b.note || '',
+      meta: b.note || '',
+    }));
+}
+
+function courseEntriesForDay(key) {
+  const wd = ttDayIndex(key);
+  return Object.values(timetable.courses)
+    .filter((c) => c.weekday === wd)
+    .sort((a, b) => a.startPeriod - b.startPeriod)
+    .map((c) => ({
+      type: 'course',
+      id: c.id,
+      title: c.name,
+      start: timetable.periods[c.startPeriod - 1].start,
+      end: timetable.periods[c.endPeriod - 1].end,
+      note: '',
+      meta: [c.location, c.teacher, `第 ${c.startPeriod}–${c.endPeriod} 节`].filter(Boolean).join(' · '),
+    }));
+}
+
+function entriesForDay(key) {
+  if (!timetable) return [];
+  return courseEntriesForDay(key)
+    .concat(blockEntriesForDay(key))
+    .sort((a, b) => a.start.localeCompare(b.start));
+}
+
+function hasScheduleOn(key) {
+  return timetable ? entriesForDay(key).length > 0 : false;
+}
+
+function countScheduleEntriesInMonth(year, month) {
+  if (!timetable) return 0;
+  let total = 0;
+  const days = new Date(year, month + 1, 0).getDate();
+  for (let d = 1; d <= days; d += 1) {
+    total += entriesForDay(toKey(new Date(year, month, d))).length;
+  }
+  return total;
+}
+
+function fmtScheduleTime(entry) {
+  return `${entry.start}–${entry.end}`;
+}
+
+function buildScheduleItem(entry) {
+  const li = document.createElement('li');
+  li.className = 'agenda__item agenda__item--sched';
+  li.dataset.type = entry.type;
+  li.dataset.id = entry.id;
+  if (entry.type === 'block') li.dataset.editBlock = entry.id;
+
+  const time = document.createElement('span');
+  time.className = 'sched-time';
+  time.textContent = fmtScheduleTime(entry);
+
+  const main = document.createElement('div');
+  main.className = 'sched-main';
+
+  const title = document.createElement('p');
+  title.className = 'sched-title';
+  title.textContent = entry.title;
+
+  const meta = document.createElement('p');
+  meta.className = 'sched-meta';
+  meta.textContent = entry.type === 'course' ? entry.meta : (entry.note || '');
+
+  main.append(title, meta);
+
+  const del = document.createElement('button');
+  del.type = 'button';
+  del.className = 'sched-del';
+  del.dataset.del = '1';
+  del.textContent = '✕';
+  del.setAttribute('aria-label', '删除日程');
+
+  li.append(time, main, del);
+  return li;
+}
+
+function renderScheduleList() {
+  if (!ttEls.scheduleList) return;
+  if (!state.selected) {
+    ttEls.scheduleList.replaceChildren();
+    return;
+  }
+  const list = entriesForDay(state.selected);
+  if (!list.length) {
+    const li = document.createElement('li');
+    li.className = 'agenda__item agenda__item--muted';
+    li.textContent = '这一天还没有日程。';
+    ttEls.scheduleList.replaceChildren(li);
+    return;
+  }
+  ttEls.scheduleList.replaceChildren(...list.map(buildScheduleItem));
+}
+
+function fmtDateRange(monday) {
+  const end = addDays(monday, 6);
+  const y1 = monday.getFullYear();
+  const m1 = monday.getMonth() + 1;
+  const d1 = monday.getDate();
+  const y2 = end.getFullYear();
+  const m2 = end.getMonth() + 1;
+  const d2 = end.getDate();
+  return `${y1} 年 ${m1} 月 ${d1} 日 – ${y2 === y1 ? '' : y2 + ' 年 '}${m2} 月 ${d2} 日`;
+}
+
+function refreshApplyTargets() {
+  if (!ttEls.applyTarget) return;
+  const prev = ttEls.applyTarget.value;
+  const days = ttWeekDates();
+  const today = todayKey();
+
+  ttEls.applyTarget.replaceChildren();
+  days.forEach((d) => {
+    const key = toKey(d);
+    const opt = document.createElement('option');
+    opt.value = 'day:' + key;
+    opt.textContent = `周${WEEKDAY_CN[d.getDay()]} ${d.getMonth() + 1}/${d.getDate()}`;
+    ttEls.applyTarget.appendChild(opt);
+  });
+  const weekOpt = document.createElement('option');
+  weekOpt.value = 'week';
+  weekOpt.textContent = '整周';
+  ttEls.applyTarget.appendChild(weekOpt);
+
+  if (prev && Array.from(ttEls.applyTarget.options).some((o) => o.value === prev)) {
+    ttEls.applyTarget.value = prev;
+  } else if (state.selected && days.some((d) => toKey(d) === state.selected)) {
+    ttEls.applyTarget.value = 'day:' + state.selected;
+  } else if (days.some((d) => toKey(d) === today)) {
+    ttEls.applyTarget.value = 'day:' + today;
+  } else {
+    ttEls.applyTarget.value = 'day:' + toKey(days[0]);
+  }
+}
+
+function renderWeekGrid() {
+  const days = ttWeekDates();
+  const today = todayKey();
+  const frag = document.createDocumentFragment();
+
+  days.forEach((d) => {
+    const key = toKey(d);
+    const col = document.createElement('div');
+    col.className = 'tt-day' + (key === today ? ' is-today' : '');
+    col.dataset.day = key;
+
+    const head = document.createElement('div');
+    head.className = 'tt-day__head';
+
+    const titleWrap = document.createElement('strong');
+    titleWrap.textContent = `周${WEEKDAY_CN[d.getDay()]} ${d.getMonth() + 1}/${d.getDate()}`;
+
+    const tools = document.createElement('span');
+    tools.className = 'tt-day__tools';
+
+    const addBtn = document.createElement('button');
+    addBtn.type = 'button';
+    addBtn.className = 'tt-day__add';
+    addBtn.dataset.addDay = key;
+    addBtn.textContent = '＋';
+    addBtn.setAttribute('aria-label', `在 ${d.getMonth() + 1} 月 ${d.getDate()} 日新增日程`);
+
+    tools.appendChild(addBtn);
+    head.append(titleWrap, tools);
+    col.appendChild(head);
+
+    const items = document.createElement('div');
+    items.className = 'tt-day__items';
+
+    const list = entriesForDay(key);
+    if (!list.length) {
+      const empty = document.createElement('div');
+      empty.className = 'tt-empty';
+      empty.textContent = '—';
+      items.appendChild(empty);
+    } else {
+      list.forEach((entry) => {
+        const card = document.createElement('div');
+        card.className = 'tt-card' + (entry.type === 'course' ? ' tt-card--course' : ' tt-card--block');
+
+        if (entry.type === 'block') {
+          card.dataset.editBlock = entry.id;
+          card.title = '点击编辑';
+        }
+
+        const time = document.createElement('span');
+        time.className = 'tt-card__time';
+        time.textContent = fmtScheduleTime(entry);
+
+        const name = document.createElement('span');
+        name.className = 'tt-card__title';
+        name.textContent = entry.title;
+
+        card.append(time, name);
+
+        if (entry.meta) {
+          const meta = document.createElement('span');
+          meta.className = 'tt-card__meta';
+          meta.textContent = entry.meta;
+          card.appendChild(meta);
+        }
+
+        items.appendChild(card);
+      });
+    }
+
+    col.appendChild(items);
+    frag.appendChild(col);
+  });
+
+  ttEls.grid.replaceChildren(frag);
+}
+
+function renderTimetable() {
+  if (!ttModalOpen || !timetable) return;
+  ttEls.weekLabel.textContent = fmtDateRange(ttWeekStart);
+  refreshApplyTargets();
+  renderWeekGrid();
+}
+
+function renderPeriodsEditor() {
+  ttEls.periods.replaceChildren();
+  const grid = document.createElement('div');
+  grid.className = 'tt-periods__grid';
+
+  timetable.periods.forEach((p, i) => {
+    const item = document.createElement('label');
+    item.className = 'tt-periods__item';
+    const name = document.createElement('span');
+    name.textContent = `第 ${i + 1} 节`;
+
+    const start = document.createElement('input');
+    start.type = 'time';
+    start.value = p.start;
+    start.dataset.period = String(i);
+    start.dataset.field = 'start';
+
+    const sep = document.createElement('span');
+    sep.textContent = '–';
+
+    const end = document.createElement('input');
+    end.type = 'time';
+    end.value = p.end;
+    end.dataset.period = String(i);
+    end.dataset.field = 'end';
+
+    item.append(name, start, sep, end);
+    grid.appendChild(item);
+  });
+
+  const saveBtn = document.createElement('button');
+  saveBtn.type = 'button';
+  saveBtn.className = 'btn btn--mini btn--primary';
+  saveBtn.id = 'ttSavePeriods';
+  saveBtn.textContent = '保存节次时间';
+  saveBtn.addEventListener('click', savePeriods);
+
+  ttEls.periods.append(grid, saveBtn);
+}
+
+function savePeriods() {
+  const inputs = ttEls.periods.querySelectorAll('input[data-period]');
+  const next = DEFAULT_TT_PERIODS.map((p) => ({ start: p.start, end: p.end }));
+  let bad = null;
+
+  inputs.forEach((input) => {
+    const i = Number(input.dataset.period);
+    const field = input.dataset.field;
+    if (!isValidTime(input.value)) {
+      bad = `第 ${i + 1} 节的时间格式不对`;
+      return;
+    }
+    next[i][field] = input.value;
+  });
+
+  if (bad) {
+    flash(bad);
+    return;
+  }
+  if (next.some((p) => p.start >= p.end)) {
+    flash('结束时间要晚于开始时间');
+    return;
+  }
+
+  timetable.periods = next;
+  persistTimetable();
+  renderPeriodsEditor();
+  renderTimetable();
+  render();
+  if (state.selected) renderScheduleList();
+  flash('节次时间已保存');
+}
+
+function openBlockForm(id, prefillDate) {
+  ttEditingBlockId = id || null;
+  ttEls.blockError.hidden = true;
+  ttEls.blockError.textContent = '';
+
+  if (id && timetable.blocks[id]) {
+    const b = timetable.blocks[id];
+    ttEls.blockFormTitle.textContent = '编辑日程';
+    ttEls.blockTitle.value = b.title;
+    ttEls.blockDate.value = b.date;
+    ttEls.blockStart.value = b.start;
+    ttEls.blockEnd.value = b.end;
+    ttEls.blockNote.value = b.note || '';
+    ttEls.blockDelete.hidden = false;
+  } else {
+    ttEditingBlockId = null;
+    ttEls.blockFormTitle.textContent = '新增日程';
+    ttEls.blockTitle.value = '';
+    ttEls.blockDate.value = prefillDate || (state.selected || todayKey());
+    ttEls.blockStart.value = '08:00';
+    ttEls.blockEnd.value = '09:00';
+    ttEls.blockNote.value = '';
+    ttEls.blockDelete.hidden = true;
+  }
+
+  ttEls.blockForm.hidden = false;
+  ttEls.blockTitle.focus({ preventScroll: true });
+  if (typeof ttEls.blockForm.scrollIntoView === 'function') {
+    ttEls.blockForm.scrollIntoView({ block: 'nearest' });
+  }
+}
+
+function closeBlockForm() {
+  ttEls.blockForm.hidden = true;
+  ttEditingBlockId = null;
+}
+
+function submitBlockForm(event) {
+  event.preventDefault();
+  const title = ttEls.blockTitle.value.trim();
+  const date = ttEls.blockDate.value;
+  const start = ttEls.blockStart.value;
+  const end = ttEls.blockEnd.value;
+  const note = ttEls.blockNote.value.trim();
+
+  if (!title) {
+    ttEls.blockError.textContent = '先写个标题';
+    ttEls.blockError.hidden = false;
+    return;
+  }
+  if (!isValidDateKey(date)) {
+    ttEls.blockError.textContent = '选一个日期';
+    ttEls.blockError.hidden = false;
+    return;
+  }
+  if (!isValidTime(start) || !isValidTime(end)) {
+    ttEls.blockError.textContent = '开始和结束时间都要填';
+    ttEls.blockError.hidden = false;
+    return;
+  }
+  if (start >= end) {
+    ttEls.blockError.textContent = '结束时间要晚于开始时间';
+    ttEls.blockError.hidden = false;
+    return;
+  }
+
+  if (ttEditingBlockId && timetable.blocks[ttEditingBlockId]) {
+    const b = timetable.blocks[ttEditingBlockId];
+    b.title = title;
+    b.date = date;
+    b.start = start;
+    b.end = end;
+    b.note = note;
+  } else {
+    const id = 'blk_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+    timetable.blocks[id] = { id, date, start, end, title, note };
+  }
+
+  persistTimetable();
+  closeBlockForm();
+  renderTimetable();
+  render();
+  if (state.selected) renderScheduleList();
+}
+
+function deleteBlock(id) {
+  if (!timetable.blocks[id]) return;
+  delete timetable.blocks[id];
+  persistTimetable();
+  closeBlockForm();
+  renderTimetable();
+  render();
+  if (state.selected) renderScheduleList();
+}
+
+function addBlockRecord(date, start, end, title, note) {
+  const id = 'blk_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+  timetable.blocks[id] = { id, date, start, end, title, note: note || '' };
+}
+
+function applyTimetableTemplate() {
+  const tpl = TT_TEMPLATES[ttEls.template.value];
+  if (!tpl) return;
+  const target = ttEls.applyTarget.value;
+  const days = ttWeekDates().map(toKey);
+
+  if (target === 'week') {
+    Object.keys(timetable.blocks).forEach((id) => {
+      if (days.indexOf(timetable.blocks[id].date) >= 0) delete timetable.blocks[id];
+    });
+    days.forEach((key) => {
+      tpl.blocks.forEach((b) => addBlockRecord(key, b.start, b.end, b.title, ''));
+    });
+  } else {
+    const key = target.replace(/^day:/, '');
+    Object.keys(timetable.blocks).forEach((id) => {
+      if (timetable.blocks[id].date === key) delete timetable.blocks[id];
+    });
+    tpl.blocks.forEach((b) => addBlockRecord(key, b.start, b.end, b.title, ''));
+  }
+
+  persistTimetable();
+  renderTimetable();
+  render();
+  if (state.selected) renderScheduleList();
+  flash(`已套用模板「${tpl.name}」`);
+}
+
+function openTimetable(focusKey, editBlockId, openForm) {
+  if (!timetable) timetable = loadTimetable();
+  ttModalOpen = true;
+
+  const base = focusKey ? ttDateFromKey(focusKey) : new Date();
+  ttWeekStart = mondayOf(base);
+
+  ttEls.scrim.classList.add('is-open');
+  ttEls.modal.classList.add('is-open');
+  ttEls.modal.setAttribute('aria-hidden', 'false');
+  ttEls.modal.inert = false;
+  document.body.classList.add('has-tt');
+
+  renderTimetable();
+  renderPeriodsEditor();
+
+  if (editBlockId) openBlockForm(editBlockId);
+  else if (openForm) openBlockForm(null, focusKey || todayKey());
+  else closeBlockForm();
+}
+
+function closeTimetable() {
+  ttModalOpen = false;
+  closeBlockForm();
+  ttEls.scrim.classList.remove('is-open');
+  ttEls.modal.classList.remove('is-open');
+  ttEls.modal.setAttribute('aria-hidden', 'true');
+  ttEls.modal.inert = true;
+  document.body.classList.remove('has-tt');
+}
+
+function openImport() {
+  ttImportOpen = true;
+  ttEls.importScrim.classList.add('is-open');
+  ttEls.importModal.classList.add('is-open');
+  ttEls.importModal.setAttribute('aria-hidden', 'false');
+  ttEls.importModal.inert = false;
+  ttEls.importMsg.hidden = true;
+  ttEls.importMsg.textContent = '';
+  ttEls.paste.value = '';
+  ttEls.csvFile.value = '';
+  ttEls.importModes.forEach((r) => { r.checked = r.value === 'replace'; });
+  ttLastParse = null;
+}
+
+function closeImport() {
+  ttImportOpen = false;
+  ttEls.importScrim.classList.remove('is-open');
+  ttEls.importModal.classList.remove('is-open');
+  ttEls.importModal.setAttribute('aria-hidden', 'true');
+  ttEls.importModal.inert = true;
+}
+
+function parseCsvLine(line, delim) {
+  const out = [];
+  let cur = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (line[i + 1] === '"') {
+          cur += '"';
+          i += 1;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        cur += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === delim) {
+      out.push(cur);
+      cur = '';
+    } else {
+      cur += ch;
+    }
+  }
+  out.push(cur);
+  return out.map((s) => s.trim());
+}
+
+function parseWeekday(raw) {
+  const s = String(raw || '').trim();
+  if (/^[1-7]$/.test(s)) return Number(s);
+  const map = {
+    '周一': 1, '周二': 2, '周三': 3, '周四': 4, '周五': 5, '周六': 6, '周日': 7, '周天': 7,
+    '星期一': 1, '星期二': 2, '星期三': 3, '星期四': 4, '星期五': 5, '星期六': 6, '星期日': 7, '星期天': 7,
+  };
+  return map[s] || 0;
+}
+
+function parseCourseText(text) {
+  const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+  const courses = [];
+  const errors = [];
+  let firstNonEmpty = true;
+  const maxP = timetable.periods.length;
+
+  lines.forEach((raw, index) => {
+    const line = raw.trim();
+    if (!line) return;
+    const lineNo = index + 1;
+    const delim = line.indexOf('\t') >= 0 ? '\t' : ',';
+    const cells = parseCsvLine(line, delim);
+
+    if (firstNonEmpty) {
+      firstNonEmpty = false;
+      if (/^课程名?$/.test(cells[0]) || /^(course|课程名称)$/i.test(cells[0])) return;
+    }
+
+    if (cells.length < 6) {
+      errors.push(`第 ${lineNo} 行：列数不足（需要 6 列）`);
+      return;
+    }
+
+    const name = cells[0];
+    const teacher = cells[1];
+    const location = cells[2];
+    const weekday = parseWeekday(cells[3]);
+    const startPeriod = Number(cells[4]);
+    const endPeriod = Number(cells[5]);
+
+    if (!name) {
+      errors.push(`第 ${lineNo} 行：课程名为空`);
+      return;
+    }
+    if (!weekday) {
+      errors.push(`第 ${lineNo} 行：星期应为 1–7 或 周一–周日`);
+      return;
+    }
+    if (!Number.isInteger(startPeriod) || !Number.isInteger(endPeriod)
+      || startPeriod < 1 || endPeriod > maxP || startPeriod > endPeriod) {
+      errors.push(`第 ${lineNo} 行：节次应在 1–${maxP} 且开始≤结束`);
+      return;
+    }
+
+    courses.push({ name, teacher, location, weekday, startPeriod, endPeriod });
+  });
+
+  if (!courses.length && !errors.length) errors.push('没有可导入的数据');
+  return { courses, errors };
+}
+
+function applyImport() {
+  const modeInput = ttEls.importModes.find((r) => r.checked);
+  const mode = modeInput ? modeInput.value : 'replace';
+
+  if (mode === 'replace') timetable.courses = {};
+  ttLastParse.courses.forEach((c) => {
+    const id = 'crs_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+    timetable.courses[id] = {
+      id,
+      name: c.name,
+      teacher: c.teacher,
+      location: c.location,
+      weekday: c.weekday,
+      startPeriod: c.startPeriod,
+      endPeriod: c.endPeriod,
+    };
+  });
+
+  persistTimetable();
+  renderTimetable();
+  render();
+  if (state.selected) renderScheduleList();
+  closeImport();
+  flash(`已导入 ${ttLastParse.courses.length} 门课程`);
+}
+
+function downloadCsvTemplate() {
+  const rows = [
+    ['课程名', '教师', '地点', '星期', '开始节次', '结束节次'],
+    ['高等数学', '张老师', 'A101', '1', '1', '2'],
+    ['大学英语', '李老师', 'B203', '3', '3', '4'],
+  ];
+  const text = '\uFEFF' + rows.map((r) => r.join(',')).join('\r\n') + '\r\n';
+  const blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = '课表模板.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function setPrintPageStyle(kind) {
+  let style = document.getElementById('printPageStyle');
+  if (!style) {
+    style = document.createElement('style');
+    style.id = 'printPageStyle';
+    document.head.appendChild(style);
+  }
+  style.textContent = '@page { size: A4 ' + (kind === 'week' ? 'landscape' : 'portrait') + '; margin: 12mm; }';
+}
+
+function buildPrintWeek() {
+  const wrap = document.createElement('div');
+
+  const h1 = document.createElement('h1');
+  h1.textContent = `每日日程表 · ${fmtDateRange(ttWeekStart)}`;
+  wrap.appendChild(h1);
+
+  const table = document.createElement('table');
+  table.className = 'print-week';
+
+  const thead = document.createElement('thead');
+  const headRow = document.createElement('tr');
+  const days = ttWeekDates();
+  days.forEach((d) => {
+    const th = document.createElement('th');
+    th.textContent = `周${WEEKDAY_CN[d.getDay()]} ${d.getMonth() + 1}/${d.getDate()}`;
+    headRow.appendChild(th);
+  });
+  thead.appendChild(headRow);
+  table.appendChild(thead);
+
+  const tbody = document.createElement('tbody');
+  const row = document.createElement('tr');
+  days.forEach((d) => {
+    const td = document.createElement('td');
+    const entries = entriesForDay(toKey(d));
+    if (!entries.length) {
+      td.textContent = '—';
+    } else {
+      entries.forEach((e) => {
+        const div = document.createElement('div');
+        div.className = 'print-entry';
+
+        const time = document.createElement('span');
+        time.textContent = `${fmtScheduleTime(e)} `;
+
+        const strong = document.createElement('strong');
+        strong.textContent = e.title;
+
+        div.append(time, strong);
+
+        const extra = e.type === 'course' ? e.meta : (e.note || '');
+        if (extra) {
+          const span = document.createElement('span');
+          span.textContent = extra;
+          div.appendChild(span);
+        }
+        td.appendChild(div);
+      });
+    }
+    row.appendChild(td);
+  });
+  tbody.appendChild(row);
+  table.appendChild(tbody);
+  wrap.appendChild(table);
+
+  return wrap;
+}
+
+function buildPrintDay(key) {
+  const wrap = document.createElement('div');
+  const date = ttDateFromKey(key);
+
+  const h1 = document.createElement('h1');
+  h1.textContent = `每日日程表 · ${date.getFullYear()} 年 ${date.getMonth() + 1} 月 ${date.getDate()} 日 · 周${WEEKDAY_CN[date.getDay()]}`;
+  wrap.appendChild(h1);
+
+  const days = ttWeekDates().map(toKey);
+  if (days.indexOf(key) >= 0) {
+    const sub = document.createElement('p');
+    sub.className = 'print-sub';
+    sub.textContent = '（本周）';
+    wrap.appendChild(sub);
+  }
+
+  const t1 = document.createElement('div');
+  t1.className = 'print-day-title';
+  t1.textContent = '日程';
+  wrap.appendChild(t1);
+
+  const ul = document.createElement('ul');
+  ul.className = 'print-list';
+  const entries = entriesForDay(key);
+  if (!entries.length) {
+    const li = document.createElement('li');
+    li.textContent = '（无）';
+    ul.appendChild(li);
+  } else {
+    entries.forEach((e) => {
+      const li = document.createElement('li');
+      const extra = e.type === 'course' ? e.meta : (e.note || '');
+      li.textContent = `${fmtScheduleTime(e)}　${e.title}${extra ? ' · ' + extra : ''}`;
+      ul.appendChild(li);
+    });
+  }
+  wrap.appendChild(ul);
+
+  const t2 = document.createElement('div');
+  t2.className = 'print-day-title';
+  t2.textContent = '事件';
+  wrap.appendChild(t2);
+
+  const ul2 = document.createElement('ul');
+  ul2.className = 'print-list';
+  const evts = eventsOnDay(key);
+  if (!evts.length) {
+    const li = document.createElement('li');
+    li.textContent = '（无）';
+    ul2.appendChild(li);
+  } else {
+    evts.forEach((e) => {
+      const li = document.createElement('li');
+      li.textContent = `${fmtDateTime(e.dueAt)} 截止　${e.title}${e.done ? '（已完成）' : ''}`;
+      ul2.appendChild(li);
+    });
+  }
+  wrap.appendChild(ul2);
+
+  const memo = memos[key];
+  if (memo && memo.trim()) {
+    const t3 = document.createElement('div');
+    t3.className = 'print-day-title';
+    t3.textContent = '备忘';
+    wrap.appendChild(t3);
+
+    const p = document.createElement('p');
+    p.className = 'print-list';
+    p.textContent = memo;
+    wrap.appendChild(p);
+  }
+
+  return wrap;
+}
+
+function doPrint(kind, dayKey) {
+  const area = ttEls.printArea;
+  area.replaceChildren();
+  area.appendChild(kind === 'week' ? buildPrintWeek() : buildPrintDay(dayKey || todayKey()));
+  setPrintPageStyle(kind);
+  document.body.classList.add('print-mode');
+  try {
+    window.print();
+  } catch (err) {
+    console.warn('打印失败', err);
+  }
+  setTimeout(() => document.body.classList.remove('print-mode'), 800);
+}
+
+function initTimetable() {
+  timetable = loadTimetable();
+
+  Object.keys(TT_TEMPLATES).forEach((key) => {
+    const opt = document.createElement('option');
+    opt.value = key;
+    opt.textContent = TT_TEMPLATES[key].name;
+    ttEls.template.appendChild(opt);
+  });
+
+  ttEls.btn.addEventListener('click', () => openTimetable(state.selected));
+  ttEls.close.addEventListener('click', closeTimetable);
+  ttEls.scrim.addEventListener('click', closeTimetable);
+
+  ttEls.prevWeek.addEventListener('click', () => {
+    ttWeekStart = addDays(ttWeekStart, -7);
+    renderTimetable();
+  });
+  ttEls.nextWeek.addEventListener('click', () => {
+    ttWeekStart = addDays(ttWeekStart, 7);
+    renderTimetable();
+  });
+  ttEls.thisWeek.addEventListener('click', () => {
+    ttWeekStart = mondayOf(new Date());
+    renderTimetable();
+  });
+
+  ttEls.importBtn.addEventListener('click', openImport);
+  ttEls.periodsToggle.addEventListener('click', () => {
+    ttEls.periods.hidden = !ttEls.periods.hidden;
+  });
+  ttEls.printBtn.addEventListener('click', () => doPrint('week'));
+  ttEls.printDayBtn.addEventListener('click', () => doPrint('day', state.selected || todayKey()));
+  ttEls.applyTemplate.addEventListener('click', applyTimetableTemplate);
+
+  ttEls.grid.addEventListener('click', (event) => {
+    const addBtn = event.target.closest('[data-add-day]');
+    if (addBtn) {
+      openBlockForm(null, addBtn.dataset.addDay);
+      return;
+    }
+    const card = event.target.closest('[data-edit-block]');
+    if (card) openBlockForm(card.dataset.editBlock);
+  });
+
+  ttEls.blockCancel.addEventListener('click', closeBlockForm);
+  ttEls.blockForm.addEventListener('submit', submitBlockForm);
+  ttEls.blockDelete.addEventListener('click', () => {
+    if (ttEditingBlockId) deleteBlock(ttEditingBlockId);
+  });
+
+  ttEls.addBlockBtn.addEventListener('click', () => {
+    if (!state.selected) return;
+    openTimetable(state.selected, null, true);
+  });
+
+  ttEls.scheduleList.addEventListener('click', (event) => {
+    const del = event.target.closest('[data-del]');
+    const item = event.target.closest('.agenda__item--sched');
+    if (!item) return;
+    if (del) {
+      if (item.dataset.type === 'course') {
+        if (timetable.courses[item.dataset.id]) {
+          delete timetable.courses[item.dataset.id];
+          persistTimetable();
+          renderScheduleList();
+          render();
+          if (ttModalOpen) renderTimetable();
+        }
+      } else if (item.dataset.type === 'block') {
+        deleteBlock(item.dataset.id);
+      }
+      return;
+    }
+    if (item.dataset.editBlock) openTimetable(state.selected, item.dataset.editBlock);
+  });
+
+  ttEls.importClose.addEventListener('click', closeImport);
+  ttEls.importScrim.addEventListener('click', closeImport);
+  ttEls.downloadCsv.addEventListener('click', downloadCsvTemplate);
+  ttEls.csvFile.addEventListener('change', () => {
+    const file = ttEls.csvFile.files && ttEls.csvFile.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      ttEls.paste.value = String(reader.result || '');
+      ttEls.csvFile.value = '';
+      flash('已读入文件，点「解析并导入」');
+    };
+    reader.readAsText(file, 'utf-8');
+  });
+
+  ttEls.importParse.addEventListener('click', () => {
+    const text = ttEls.paste.value;
+    if (!text.trim()) {
+      ttEls.importMsg.textContent = '还没有内容：先粘贴或选择 CSV 文件';
+      ttEls.importMsg.className = 'form-error';
+      ttEls.importMsg.hidden = false;
+      return;
+    }
+    const parsed = parseCourseText(text);
+    if (parsed.errors.length) {
+      ttEls.importMsg.textContent = parsed.errors.join('\n');
+      ttEls.importMsg.className = 'form-error';
+      ttEls.importMsg.hidden = false;
+      return;
+    }
+    ttLastParse = parsed;
+    applyImport();
+  });
+
+  ttEls.clearCourses.addEventListener('click', () => {
+    timetable.courses = {};
+    persistTimetable();
+    renderTimetable();
+    render();
+    if (state.selected) renderScheduleList();
+    ttEls.importMsg.textContent = '课表已清空';
+    ttEls.importMsg.className = 'form-ok';
+    ttEls.importMsg.hidden = false;
+  });
+
+  ttEls.modal.inert = true;
+  ttEls.importModal.inert = true;
+  renderScheduleList();
+}
+
 /* ---------------- 事件绑定 ---------------- */
 
 dom.grid.addEventListener('click', (event) => {
@@ -1262,7 +2382,9 @@ dom.scrim.addEventListener('click', closePanel);
 
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return;
-  if (pomoModalOpen) closePomo();
+  if (ttImportOpen) closeImport();
+  else if (ttModalOpen) closeTimetable();
+  else if (pomoModalOpen) closePomo();
   else if (state.selected) closePanel();
 });
 
@@ -1300,11 +2422,22 @@ window.addEventListener('storage', (event) => {
     syncPomoInputs();
     renderPomo();
   }
+  if (event.key === TT_KEY) {
+    timetable = loadTimetable();
+    render();
+    if (state.selected) renderScheduleList();
+    if (ttModalOpen) renderTimetable();
+  }
+});
+
+window.addEventListener('afterprint', () => {
+  document.body.classList.remove('print-mode');
 });
 
 /* ---------------- 启动 ---------------- */
 
 dom.panel.inert = true;
+initTimetable();
 render();
 setInterval(runReminderTick, TICK_MS);
 runReminderTick();

@@ -752,3 +752,305 @@ body.has-panel { overflow: hidden; }
   .pomo-time { font-size: 44px; }
   .topbar__actions { width: auto; }
 }
+
+/* ---------- 模块 B：每日日程表 ---------- */
+
+.tt-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: none;
+  background: rgba(18, 22, 40, .42);
+}
+
+.tt-scrim.is-open { display: block; }
+
+.tt-modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 61;
+  display: none;
+  width: min(1120px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  transform: translate(-50%, -50%);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(18, 22, 40, .22);
+}
+
+.tt-modal.is-open { display: block; }
+
+.tt-modal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px 18px 10px;
+}
+
+.tt-modal__title { margin: 0; font-size: 16px; font-weight: 600; }
+
+.tt-modal__body { padding: 0 18px 18px; }
+
+.tt-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+}
+
+.tt-toolbar--template {
+  justify-content: flex-start;
+  padding: 8px 10px;
+  background: #f7f8fc;
+  border-radius: 10px;
+}
+
+.tt-weeknav { display: flex; align-items: center; gap: 6px; }
+
+.tt-weeklabel { font-size: 13px; font-weight: 600; min-width: 190px; text-align: center; }
+
+.tt-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.tt-toolbar__label { font-size: 12px; color: var(--muted); }
+
+.tt-select { width: auto; min-width: 110px; padding: 5px 8px; font-size: 12.5px; }
+
+.tt-periods {
+  margin-bottom: 10px;
+  padding: 10px;
+  background: #f7f8fc;
+  border-radius: 10px;
+}
+
+.tt-periods[hidden] { display: none; }
+
+.tt-periods__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 6px 14px;
+  margin-bottom: 8px;
+}
+
+.tt-periods__item { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
+
+.tt-periods__item input {
+  width: 52px;
+  padding: 3px 4px;
+  font: inherit;
+  font-size: 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.tt-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(92px, 1fr));
+  gap: 6px;
+  overflow-x: auto;
+}
+
+.tt-day {
+  display: flex;
+  flex-direction: column;
+  min-height: 180px;
+  padding: 8px;
+  background: #fbfbfe;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.tt-day__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.tt-day__head strong { color: var(--text); font-size: 12.5px; }
+
+.tt-day.is-today { border-color: #b9c6fb; background: #f7f8ff; }
+
+.tt-day__add {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.tt-day__add:hover { color: var(--accent); border-color: #b9c6fb; }
+
+.tt-day__items { display: flex; flex-direction: column; gap: 5px; }
+
+.tt-empty { font-size: 11.5px; color: #b9bfd0; text-align: center; padding: 14px 0; }
+
+.tt-card {
+  padding: 6px 7px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  border-radius: 8px;
+  border-left: 3px solid var(--accent);
+}
+
+.tt-card--course { background: #eef4ff; border-left-color: #4f6ef7; }
+.tt-card--block { background: #f1f9f3; border-left-color: #1f9d63; }
+
+.tt-card__time { display: block; font-size: 10.5px; color: var(--muted); }
+
+.tt-card__title { display: block; font-weight: 600; word-break: break-word; }
+
+.tt-card__meta { display: block; font-size: 10.5px; color: var(--muted); word-break: break-word; }
+
+.tt-card[data-edit-block] { cursor: pointer; }
+.tt-card[data-edit-block]:hover { filter: brightness(.97); }
+
+.tt-day__tools { display: flex; align-items: center; gap: 4px; }
+
+/* 日程块表单 */
+.tt-blockform {
+  margin-top: 12px;
+  padding: 12px;
+  background: #f7f8fc;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.tt-blockform[hidden] { display: none; }
+
+.tt-blockform__title { margin: 0 0 8px; font-size: 13px; font-weight: 600; }
+
+.tt-blockform__row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.tt-blockform__row .field__input--single { min-height: 0; }
+
+.tt-blockform .field--tight { display: block; margin-bottom: 8px; }
+
+/* 导入弹窗 */
+.tt-import-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: none;
+  background: rgba(18, 22, 40, .5);
+}
+
+.tt-import-scrim.is-open { display: block; }
+
+.tt-import {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 71;
+  display: none;
+  width: min(480px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  transform: translate(-50%, -50%);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(18, 22, 40, .22);
+}
+
+.tt-import.is-open { display: block; }
+
+.tt-import__body { padding: 0 18px 18px; }
+
+.tt-hint { margin: 0 0 10px; font-size: 12px; line-height: 1.6; color: var(--muted); }
+
+.tt-import__row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+
+.tt-import__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.tt-radio { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
+
+.form-ok { color: #1f9d63; }
+
+/* 月历上的日程标记 */
+.day__sched {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 4px;
+  height: 3px;
+  border-radius: 999px;
+  background: #1f9d63;
+}
+
+/* 日程列表（当天面板） */
+.agenda__item--sched { display: flex; align-items: flex-start; gap: 8px; }
+
+.sched-time { flex: 0 0 auto; width: 78px; font-size: 11px; color: var(--muted); line-height: 1.7; }
+
+.sched-main { flex: 1 1 auto; min-width: 0; }
+
+.sched-title { margin: 0; font-size: 12.5px; font-weight: 600; line-height: 1.5; }
+
+.sched-meta { margin: 1px 0 0; font-size: 11px; color: var(--muted); }
+
+.sched-del {
+  flex: 0 0 auto;
+  padding: 2px 4px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #b8bed1;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.sched-del:hover { color: #e5484d; background: #fdecec; }
+
+/* 打印区域 */
+.print-area { display: none; }
+
+@media print {
+  body.print-mode > * { display: none !important; }
+  body.print-mode > #printArea { display: block !important; }
+
+  .print-area { color: #111; }
+  .print-area h1 { margin: 0 0 4px; font-size: 18px; font-family: "黑体", sans-serif; }
+  .print-area .print-sub { margin: 0 0 10px; font-size: 11px; color: #555; }
+  .print-week { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .print-week th, .print-week td {
+    border: 1px solid #888;
+    padding: 4px 5px;
+    vertical-align: top;
+    font-size: 10px;
+    line-height: 1.5;
+  }
+  .print-week th { background: #eee; font-weight: 600; }
+  .print-entry { margin: 0 0 4px; }
+  .print-entry strong { display: block; }
+  .print-day-title { margin: 14px 0 6px; font-size: 13px; font-family: "黑体", sans-serif; }
+  .print-list { margin: 0; padding-left: 16px; font-size: 11px; line-height: 1.7; }
+}
+
+@media (max-width: 680px) {
+  .tt-modal { width: calc(100vw - 12px); max-height: calc(100dvh - 12px); }
+  .tt-grid { grid-template-columns: repeat(7, minmax(120px, 1fr)); }
+  .tt-blockform__row { grid-template-columns: 1fr; }
+}
