@@ -43,6 +43,9 @@
         <button class="side-nav__item" id="pomodoroBtn" data-nav="pomodoro" type="button">
           <span class="side-nav__icon" aria-hidden="true">⏱</span> 番茄钟
         </button>
+        <button class="side-nav__item" id="goalsBtn" data-nav="goals" type="button">
+          <span class="side-nav__icon" aria-hidden="true">◎</span> 目标
+        </button>
         <button class="side-nav__item" id="settingsBtn" data-nav="settings" type="button">
           <span class="side-nav__icon" aria-hidden="true">⚙</span> 设置
         </button>
@@ -256,6 +259,67 @@
                 <button class="btn btn--primary" id="backupConfirmYes" type="button">确认覆盖</button>
               </div>
             </div>
+
+            <h3 class="set-section__title">其他</h3>
+            <div class="set-row">
+              <button class="btn btn--ghost" id="settingsAboutBtn" type="button">关于学习工作台</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 目标视图 -->
+        <section class="view goals-view" id="goalsView" data-view="goals" role="region" aria-label="目标">
+          <header class="pomo-modal__head">
+            <h2 class="pomo-modal__title" id="goalsTitle">目标</h2>
+            <button class="btn btn--icon" id="goalsClose" type="button" aria-label="返回日历">✕</button>
+          </header>
+          <div class="goals-body">
+            <div class="goals-toolbar">
+              <button class="btn btn--primary" id="addLongGoalBtn" type="button">＋ 长期目标</button>
+              <button class="btn" id="addShortGoalBtn" type="button">＋ 短期目标</button>
+            </div>
+
+            <form class="goal-form" id="goalForm" hidden>
+              <h3 class="goal-form__title" id="goalFormTitle">新建目标</h3>
+              <input id="goalType" type="hidden" value="long" />
+              <label class="field field--tight">标题
+                <input class="field__input field__input--single" id="goalTitle" type="text" maxlength="80" placeholder="例如：通过英语六级" />
+              </label>
+              <div class="goal-form__row">
+                <label class="field field--tight">开始日期（可选）
+                  <input class="field__input field__input--single" id="goalStart" type="date" />
+                </label>
+                <label class="field field--tight">截止日期（可选）
+                  <input class="field__input field__input--single" id="goalDeadline" type="date" />
+                </label>
+              </div>
+              <label class="field field--tight">备注（可选）
+                <input class="field__input field__input--single" id="goalNote" type="text" maxlength="120" />
+              </label>
+              <label class="field field--tight" id="goalParentRow">归属长期目标
+                <select class="field__input field__input--single" id="goalParent"></select>
+              </label>
+              <p class="form-error" id="goalError" hidden></p>
+              <div class="event-form__actions">
+                <button class="btn" id="goalCancel" type="button">取消</button>
+                <button class="btn btn--primary" id="goalSave" type="submit">保存</button>
+              </div>
+            </form>
+
+            <div class="goal-delete-panel" id="goalDeletePanel" hidden>
+              <p class="goal-delete__text" id="goalDeleteText"></p>
+              <div class="goal-delete__children" id="goalDeleteChildren"></div>
+              <div class="event-form__actions">
+                <button class="btn" id="goalDeleteCancel" type="button">取消</button>
+                <button class="btn btn--primary" id="goalDeleteConfirm" type="button">确认删除</button>
+              </div>
+            </div>
+
+            <h3 class="goal-section__title">长期目标</h3>
+            <div class="goal-long-list" id="longGoalList"></div>
+
+            <h3 class="goal-section__title">独立短期目标</h3>
+            <div class="goal-short-list" id="shortGoalList"></div>
           </div>
         </section>
 
@@ -305,8 +369,8 @@
     <button class="mobile-nav__item is-active" data-nav="calendar" type="button"><span aria-hidden="true">📅</span><span>日历</span></button>
     <button class="mobile-nav__item" data-nav="timetable" type="button"><span aria-hidden="true">🗓</span><span>日程表</span></button>
     <button class="mobile-nav__item" data-nav="pomodoro" type="button"><span aria-hidden="true">⏱</span><span>番茄钟</span></button>
+    <button class="mobile-nav__item" data-nav="goals" type="button"><span aria-hidden="true">◎</span><span>目标</span></button>
     <button class="mobile-nav__item" data-nav="settings" type="button"><span aria-hidden="true">⚙</span><span>设置</span></button>
-    <button class="mobile-nav__item" data-nav="about" type="button"><span aria-hidden="true">ℹ</span><span>关于</span></button>
   </nav>
 
   <div class="scrim" id="scrim" hidden></div>
@@ -371,6 +435,11 @@
       </section>
 
       <section class="panel__section">
+        <h3 class="panel__sectionTitle">目标</h3>
+        <ul class="agenda" id="panelGoalList"></ul>
+      </section>
+
+      <section class="panel__section">
         <h3 class="panel__sectionTitle">专注</h3>
         <p class="focus-summary" id="focusSummary">专注：0 次 · 0 分钟</p>
       </section>
@@ -426,6 +495,7 @@
   <script src="assets/js/pomodoro.js"></script>
   <script src="assets/js/timetable.js"></script>
   <script src="assets/js/settings.js"></script>
+  <script src="assets/js/goals.js"></script>
   <script src="assets/js/shell.js"></script>
 </body>
 </html>

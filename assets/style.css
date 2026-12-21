@@ -1464,3 +1464,233 @@ body { min-height: 100%; }
   .tt-grid { grid-template-columns: none; }
   .tt-timeline { min-width: 720px; }
 }
+/* ---------- 目标视图 ---------- */
+
+#goalsView {
+  display: none;
+  padding: 18px 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+#goalsView.is-open { display: block; }
+
+.goals-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.goals-toolbar .btn { padding: 8px 14px; font-size: 13px; }
+
+.goal-section__title {
+  margin: 18px 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: .3px;
+}
+
+.goal-section__title:first-of-type { margin-top: 0; }
+
+.goal-empty { margin: 6px 0 14px; font-size: 12.5px; color: var(--muted); }
+
+.goal-card {
+  margin-bottom: 12px;
+  padding: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.goal-card.is-done { opacity: .88; }
+
+.goal-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.goal-card__title-wrap { min-width: 0; flex: 1 1 auto; }
+
+.goal-card__title-row { display: flex; align-items: center; gap: 8px; }
+
+.goal-card__title { font-size: 14px; font-weight: 600; color: var(--text); word-break: break-word; }
+
+.goal-card.is-done .goal-card__title { color: var(--muted); text-decoration: line-through; }
+
+.goal-card__meta { margin-top: 3px; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+
+.goal-card__right { flex: 0 0 auto; }
+
+.goal-progress__label { font-size: 12px; font-weight: 600; color: var(--accent); white-space: nowrap; }
+
+.goal-progress {
+  height: 6px;
+  margin: 10px 0 12px;
+  overflow: hidden;
+  background: var(--surface-3);
+  border-radius: 999px;
+}
+
+.goal-progress span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+
+.goal-children { margin-bottom: 4px; }
+
+.goal-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px dashed var(--line);
+}
+
+.goal-children .goal-item:first-child { border-top: none; }
+
+.goal-short-list .goal-item {
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.goal-item__main { flex: 1 1 auto; min-width: 0; }
+
+.goal-item__title { font-size: 12.5px; font-weight: 600; color: var(--text); word-break: break-word; }
+
+.goal-item.is-done .goal-item__title { color: var(--muted); font-weight: 500; text-decoration: line-through; }
+
+.goal-item__meta { margin-top: 2px; font-size: 11px; color: var(--muted); line-height: 1.5; }
+
+.goal-item__actions { flex: 0 0 auto; display: flex; gap: 4px; }
+
+.goal-check { margin-top: 2px; width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
+
+.goal-mini { padding: 3px 8px; font-size: 11px; }
+
+.goal-card__actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+
+.goal-card__actions .btn { padding: 5px 12px; font-size: 12px; }
+
+.goal-form {
+  margin-bottom: 16px;
+  padding: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.goal-form[hidden] { display: none; }
+
+.goal-form__title { margin: 0 0 10px; font-size: 13px; font-weight: 600; }
+
+.goal-form .field--tight { display: block; margin-bottom: 8px; font-size: 12px; color: var(--muted); }
+
+.goal-form__row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.goal-form__row .field--tight { margin-bottom: 8px; }
+
+.form-error, #goalError { color: var(--danger); }
+
+.goal-delete-panel {
+  margin-bottom: 16px;
+  padding: 12px;
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  border-radius: 10px;
+}
+
+.goal-delete-panel[hidden] { display: none; }
+
+.goal-delete__text { margin: 0 0 8px; font-size: 12.5px; line-height: 1.6; color: var(--warn-text); }
+
+.goal-delete__children { margin-bottom: 10px; }
+
+.goal-delete__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 12.5px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+@media (max-width: 680px) {
+  .goal-form__row { grid-template-columns: 1fr; }
+  #goalsView { padding: 14px; }
+}
+/* ---------- 目标在日历与日程表时间轴中的体现 ---------- */
+
+.day__goal {
+  position: absolute;
+  right: 9px;
+  bottom: 9px;
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--accent);
+  border-radius: 2px;
+  background: var(--accent-soft);
+  transform: rotate(45deg);
+}
+
+.agenda__item--goal {
+  display: block;
+  padding: 7px 0;
+  border-top: 1px dashed var(--line);
+}
+
+.agenda__item--goal:first-child { border-top: none; }
+.goal-panel__title { font-size: 12.5px; font-weight: 600; color: var(--text); line-height: 1.4; }
+.agenda__item--goal.is-done .goal-panel__title { color: var(--muted); text-decoration: line-through; }
+.goal-panel__meta { margin-top: 2px; font-size: 11px; color: var(--muted); }
+
+.tt-goal-lane {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  column-gap: 4px;
+  margin-bottom: 6px;
+  align-items: start;
+}
+
+.tt-goal-lane__label {
+  padding-top: 4px;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.tt-goal-lane__track {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(96px, 1fr));
+  column-gap: 4px;
+  row-gap: 3px;
+}
+
+.tt-goal-bar {
+  min-width: 0;
+  padding: 3px 6px;
+  overflow: hidden;
+  font-size: 10px;
+  line-height: 1.35;
+  color: var(--accent);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.tt-goal-bar--long { background: var(--course-bg); border-color: var(--course-border); color: var(--text); }
+.tt-goal-bar--short { background: var(--success-bg); border-color: var(--success); color: var(--success); }
+.tt-goal-bar.is-done { opacity: .55; text-decoration: line-through; }
+.tt-goal-bar:hover { filter: brightness(.97); }
+
+@media (max-width: 680px) {
+  .tt-goal-lane { grid-template-columns: 56px 1fr; }
+}

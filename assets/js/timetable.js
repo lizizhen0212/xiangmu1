@@ -397,6 +397,56 @@ function updateTtNowLine() {
   });
 }
 
+function daysBetweenKeys(fromKey, toKeyValue) {
+  const a = ttDateFromKey(fromKey);
+  const b = ttDateFromKey(toKeyValue);
+  const ua = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate());
+  const ub = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate());
+  return Math.round((ub - ua) / 86400000);
+}
+
+function buildGoalLane(days) {
+  if (typeof goals === 'undefined' || typeof goalStartKey !== 'function') return null;
+  const weekStart = toKey(days[0]);
+  const weekEnd = toKey(days[6]);
+
+  const items = Object.values(goals).filter((g) => {
+    if (!g.deadline) return false;
+    const start = goalStartKey(g);
+    return g.deadline >= weekStart && start <= weekEnd;
+  });
+  if (!items.length) return null;
+
+  const lane = document.createElement('div');
+  lane.className = 'tt-goal-lane';
+
+  const label = document.createElement('div');
+  label.className = 'tt-goal-lane__label';
+  label.textContent = '目标';
+
+  const track = document.createElement('div');
+  track.className = 'tt-goal-lane__track';
+
+  items.forEach((g) => {
+    const start = g.type === 'short' && !g.startDate ? g.deadline : goalStartKey(g);
+    const sIdx = Math.max(0, daysBetweenKeys(weekStart, start));
+    const eIdx = Math.min(6, daysBetweenKeys(weekStart, g.deadline));
+    if (eIdx < 0 || sIdx > 6 || sIdx > eIdx) return;
+
+    const bar = document.createElement('div');
+    bar.className = 'tt-goal-bar' + (g.type === 'long' ? ' tt-goal-bar--long' : ' tt-goal-bar--short') + (g.done ? ' is-done' : '');
+    bar.style.gridColumn = `${sIdx + 1} / ${eIdx + 2}`;
+    bar.title = `${g.title} · ${start} → ${g.deadline}`;
+    bar.textContent = g.title;
+    track.appendChild(bar);
+  });
+
+  if (!track.childElementCount) return null;
+
+  lane.append(label, track);
+  return lane;
+}
+
 function renderWeekGrid() {
   const days = ttWeekDates();
   const today = todayKey();
@@ -508,7 +558,10 @@ function renderWeekGrid() {
     body.appendChild(col);
   });
 
-  timeline.append(head, body);
+  timeline.append(head);
+  const goalLane = buildGoalLane(days);
+  if (goalLane) timeline.appendChild(goalLane);
+  timeline.appendChild(body);
   ttEls.grid.replaceChildren(timeline);
   updateTtNowLine();
 }
@@ -1104,6 +1157,11 @@ function initTimetable() {
   ttEls.applyTemplate.addEventListener('click', applyTimetableTemplate);
 
   ttEls.grid.addEventListener('click', (event) => {
+    const goalBar = event.target.closest('.tt-goal-bar');
+    if (goalBar) {
+      openGoals();
+      return;
+    }
     const addBtn = event.target.closest('[data-add-day]');
     if (addBtn) {
       openBlockForm(null, addBtn.dataset.addDay);
