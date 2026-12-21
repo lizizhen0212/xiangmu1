@@ -37,6 +37,9 @@
         <button class="side-nav__item is-active" id="navCalendarBtn" data-nav="calendar" type="button">
           <span class="side-nav__icon" aria-hidden="true">📅</span> 日历
         </button>
+        <button class="side-nav__item" id="memosBtn" data-nav="memos" type="button">
+          <span class="side-nav__icon" aria-hidden="true">📝</span> 备忘录
+        </button>
         <button class="side-nav__item" id="timetableBtn" data-nav="timetable" type="button">
           <span class="side-nav__icon" aria-hidden="true">🗓</span> 日程表
         </button>
@@ -101,6 +104,36 @@
             <div class="grid" id="grid" aria-label="月历"></div>
 
             <p class="empty-hint" id="emptyHint" hidden>这个月还没有记录，点任意一天开始写吧。</p>
+          </div>
+        </section>
+
+        <!-- 备忘录视图 -->
+        <section class="view memo-view" id="memosView" data-view="memos" role="region" aria-label="备忘录">
+          <header class="pomo-modal__head">
+            <h2 class="pomo-modal__title" id="memoTitle">备忘录</h2>
+            <button class="btn btn--icon" id="memosClose" type="button" aria-label="返回日历">✕</button>
+          </header>
+          <div class="memo-body">
+            <div class="memo-toolbar">
+              <label class="memo-toolbar__date">日期
+                <input class="field__input field__input--single" id="memoDate" type="date" />
+              </label>
+              <input class="field__input field__input--single memo-search" id="memoSearch" type="search" placeholder="搜索日期或内容…" />
+              <button class="btn btn--mini" id="memoNewBtn" type="button">＋ 新建一条</button>
+            </div>
+
+            <form class="memo-editor" id="memoForm">
+              <h3 class="memo-editor__title" id="memoEditorTitle">新增备忘</h3>
+              <textarea class="field__input" id="memoText" rows="4" placeholder="写点什么…"></textarea>
+              <p class="form-error" id="memoError" hidden></p>
+              <div class="memo-editor__actions">
+                <span class="memo-editor__hint" id="memoHint">保存后自动同步到日历和日程表</span>
+                <button class="btn btn--primary" id="memoSaveBtn" type="submit">保存备忘</button>
+              </div>
+            </form>
+
+            <h3 class="memo-section__title">全部备忘</h3>
+            <div class="memo-list" id="memoList"></div>
           </div>
         </section>
 
@@ -367,6 +400,7 @@
   <!-- 移动端底部导航 -->
   <nav class="mobile-nav" aria-label="移动端模块导航">
     <button class="mobile-nav__item is-active" data-nav="calendar" type="button"><span aria-hidden="true">📅</span><span>日历</span></button>
+    <button class="mobile-nav__item" data-nav="memos" type="button"><span aria-hidden="true">📝</span><span>备忘录</span></button>
     <button class="mobile-nav__item" data-nav="timetable" type="button"><span aria-hidden="true">🗓</span><span>日程表</span></button>
     <button class="mobile-nav__item" data-nav="pomodoro" type="button"><span aria-hidden="true">⏱</span><span>番茄钟</span></button>
     <button class="mobile-nav__item" data-nav="goals" type="button"><span aria-hidden="true">◎</span><span>目标</span></button>
@@ -384,9 +418,11 @@
     <div class="panel__body">
       <label class="field">
         <span class="field__label">备忘</span>
-        <textarea class="field__input" id="memo" rows="5" placeholder="今天要完成什么…"></textarea>
+        <textarea class="field__input" id="memo" rows="5" placeholder="写一条当天备忘…"></textarea>
       </label>
-      <p class="panel__hint" id="saveHint">输入即自动保存</p>
+      <p class="panel__hint" id="saveHint">输入即自动保存为一条备忘</p>
+      <ul class="panel-memos" id="panelMemoList"></ul>
+      <button class="btn btn--mini" id="panelMemoNewBtn" type="button">＋ 新的一条</button>
 
       <section class="panel__section">
         <div class="section-head">
@@ -496,6 +532,7 @@
   <script src="assets/js/timetable.js"></script>
   <script src="assets/js/settings.js"></script>
   <script src="assets/js/goals.js"></script>
+  <script src="assets/js/memos.js"></script>
   <script src="assets/js/shell.js"></script>
 </body>
 </html>
