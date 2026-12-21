@@ -298,19 +298,128 @@ function refreshApplyTargets() {
   }
 }
 
+const TT_HOUR_PX = 56;
+
+function timeToMinutes(value) {
+  if (!isValidTime(value)) return 0;
+  const parts = value.split(':').map(Number);
+  return parts[0] * 60 + parts[1];
+}
+
+function minutesToTime(mins) {
+  const total = Math.max(0, Math.min(24 * 60, Math.round(mins)));
+  const h = Math.floor(total / 60) % 24;
+  const m = total % 60;
+  return `${pad2(h)}:${pad2(m)}`;
+}
+
+function layoutDayEntries(list) {
+  const items = list.map((entry) => ({
+    ...entry,
+    s: timeToMinutes(entry.start),
+    e: Math.max(timeToMinutes(entry.start) + 15, timeToMinutes(entry.end)),
+  }));
+
+  items.sort((a, b) => a.s - b.s || b.e - a.e);
+
+  const clusters = [];
+  let cur = [];
+  let curEnd = -1;
+
+  items.forEach((it) => {
+    if (cur.length && it.s >= curEnd) {
+      clusters.push(cur);
+      cur = [];
+      curEnd = -1;
+    }
+    cur.push(it);
+    curEnd = Math.max(curEnd, it.e);
+  });
+  if (cur.length) clusters.push(cur);
+
+  clusters.forEach((cluster) => {
+    const cols = [];
+    cluster.forEach((it) => {
+      let idx = cols.findIndex((end) => end <= it.s);
+      if (idx === -1) {
+        idx = cols.length;
+        cols.push(0);
+      }
+      cols[idx] = it.e;
+      it.col = idx;
+    });
+    const total = cols.length;
+    cluster.forEach((it) => { it.totalCols = total; });
+  });
+
+  return items;
+}
+
+let ttViewRange = { startHour: 8, endHour: 23 };
+
+function computeWeekRange(days) {
+  let minStart = 8 * 60;
+  let maxEnd = 23 * 60;
+
+  days.forEach((d) => {
+    entriesForDay(toKey(d)).forEach((entry) => {
+      minStart = Math.min(minStart, timeToMinutes(entry.start));
+      maxEnd = Math.max(maxEnd, timeToMinutes(entry.end));
+    });
+  });
+
+  const startHour = Math.max(0, Math.floor(minStart / 60));
+  let endHour = Math.min(24, Math.ceil(maxEnd / 60));
+  if (endHour <= startHour) endHour = startHour + 1;
+
+  ttViewRange = { startHour, endHour };
+  return ttViewRange;
+}
+
+function updateTtNowLine() {
+  const lines = document.querySelectorAll('.tt-now');
+  if (!lines.length) return;
+
+  const now = new Date();
+  const mins = now.getHours() * 60 + now.getMinutes();
+  const startMin = ttViewRange.startHour * 60;
+  const endMin = ttViewRange.endHour * 60;
+  const visible = mins >= startMin && mins <= endMin;
+  const top = ((mins - startMin) / 60) * TT_HOUR_PX;
+
+  lines.forEach((line) => {
+    if (!visible) {
+      line.hidden = true;
+      return;
+    }
+    line.hidden = false;
+    line.style.top = top + 'px';
+  });
+}
+
 function renderWeekGrid() {
   const days = ttWeekDates();
   const today = todayKey();
-  const frag = document.createDocumentFragment();
+  const range = computeWeekRange(days);
+  const startMin = range.startHour * 60;
+  const totalHours = range.endHour - range.startHour;
+  const colHeight = totalHours * TT_HOUR_PX;
+
+  const timeline = document.createElement('div');
+  timeline.className = 'tt-timeline';
+  timeline.style.setProperty('--tt-hours', String(totalHours));
+
+  const head = document.createElement('div');
+  head.className = 'tt-timeline__head';
+
+  const corner = document.createElement('div');
+  corner.className = 'tt-timeline__corner';
+  head.appendChild(corner);
 
   days.forEach((d) => {
     const key = toKey(d);
-    const col = document.createElement('div');
-    col.className = 'tt-day' + (key === today ? ' is-today' : '');
-    col.dataset.day = key;
-
-    const head = document.createElement('div');
-    head.className = 'tt-day__head';
+    const headCell = document.createElement('div');
+    headCell.className = 'tt-day__head' + (key === today ? ' is-today' : '');
 
     const titleWrap = document.createElement('strong');
     titleWrap.textContent = `周${WEEKDAY_CN[d.getDay()]} ${d.getMonth() + 1}/${d.getDate()}`;
@@ -326,54 +435,82 @@ function renderWeekGrid() {
     addBtn.setAttribute('aria-label', `在 ${d.getMonth() + 1} 月 ${d.getDate()} 日新增日程`);
 
     tools.appendChild(addBtn);
-    head.append(titleWrap, tools);
-    col.appendChild(head);
-
-    const items = document.createElement('div');
-    items.className = 'tt-day__items';
-
-    const list = entriesForDay(key);
-    if (!list.length) {
-      const empty = document.createElement('div');
-      empty.className = 'tt-empty';
-      empty.textContent = '—';
-      items.appendChild(empty);
-    } else {
-      list.forEach((entry) => {
-        const card = document.createElement('div');
-        card.className = 'tt-card' + (entry.type === 'course' ? ' tt-card--course' : ' tt-card--block');
-
-        if (entry.type === 'block') {
-          card.dataset.editBlock = entry.id;
-          card.title = '点击编辑';
-        }
-
-        const time = document.createElement('span');
-        time.className = 'tt-card__time';
-        time.textContent = fmtScheduleTime(entry);
-
-        const name = document.createElement('span');
-        name.className = 'tt-card__title';
-        name.textContent = entry.title;
-
-        card.append(time, name);
-
-        if (entry.meta) {
-          const meta = document.createElement('span');
-          meta.className = 'tt-card__meta';
-          meta.textContent = entry.meta;
-          card.appendChild(meta);
-        }
-
-        items.appendChild(card);
-      });
-    }
-
-    col.appendChild(items);
-    frag.appendChild(col);
+    headCell.append(titleWrap, tools);
+    head.appendChild(headCell);
   });
 
-  ttEls.grid.replaceChildren(frag);
+  const body = document.createElement('div');
+  body.className = 'tt-timeline__body';
+
+  const axis = document.createElement('div');
+  axis.className = 'tt-axis';
+  axis.style.height = colHeight + 'px';
+  for (let h = range.startHour; h <= range.endHour; h += 1) {
+    const label = document.createElement('span');
+    label.className = 'tt-axis__label';
+    label.style.top = (h - range.startHour) * TT_HOUR_PX + 'px';
+    label.textContent = pad2(h) + ':00';
+    axis.appendChild(label);
+  }
+  body.appendChild(axis);
+
+  days.forEach((d) => {
+    const key = toKey(d);
+    const col = document.createElement('div');
+    col.className = 'tt-day' + (key === today ? ' is-today' : '');
+    col.dataset.day = key;
+    col.style.height = colHeight + 'px';
+
+    const list = layoutDayEntries(entriesForDay(key));
+    list.forEach((entry) => {
+      const card = document.createElement('div');
+      card.className = 'tt-card' + (entry.type === 'course' ? ' tt-card--course' : ' tt-card--block');
+      if (entry.type === 'block') {
+        card.dataset.editBlock = entry.id;
+        card.title = '点击编辑';
+      }
+
+      const top = ((entry.s - startMin) / 60) * TT_HOUR_PX;
+      const height = Math.max(20, ((entry.e - entry.s) / 60) * TT_HOUR_PX - 2);
+      const colPct = entry.totalCols ? 100 / entry.totalCols : 100;
+
+      card.style.top = top + 'px';
+      card.style.height = height + 'px';
+      card.style.left = `calc(${entry.col * colPct}% + 2px)`;
+      card.style.width = `calc(${colPct}% - 4px)`;
+
+      const time = document.createElement('span');
+      time.className = 'tt-card__time';
+      time.textContent = fmtScheduleTime(entry);
+
+      const name = document.createElement('span');
+      name.className = 'tt-card__title';
+      name.textContent = entry.title;
+
+      card.append(time, name);
+
+      if (entry.meta) {
+        const meta = document.createElement('span');
+        meta.className = 'tt-card__meta';
+        meta.textContent = entry.meta;
+        card.appendChild(meta);
+      }
+
+      col.appendChild(card);
+    });
+
+    if (key === today) {
+      const nowLine = document.createElement('div');
+      nowLine.className = 'tt-now';
+      col.appendChild(nowLine);
+    }
+
+    body.appendChild(col);
+  });
+
+  timeline.append(head, body);
+  ttEls.grid.replaceChildren(timeline);
+  updateTtNowLine();
 }
 
 function renderTimetable() {
@@ -456,7 +593,7 @@ function savePeriods() {
   flash('节次时间已保存');
 }
 
-function openBlockForm(id, prefillDate) {
+function openBlockForm(id, prefillDate, prefillStart, prefillEnd) {
   ttEditingBlockId = id || null;
   ttEls.blockError.hidden = true;
   ttEls.blockError.textContent = '';
@@ -475,8 +612,8 @@ function openBlockForm(id, prefillDate) {
     ttEls.blockFormTitle.textContent = '新增日程';
     ttEls.blockTitle.value = '';
     ttEls.blockDate.value = prefillDate || (state.selected || todayKey());
-    ttEls.blockStart.value = '08:00';
-    ttEls.blockEnd.value = '09:00';
+    ttEls.blockStart.value = prefillStart || '08:00';
+    ttEls.blockEnd.value = prefillEnd || '09:00';
     ttEls.blockNote.value = '';
     ttEls.blockDelete.hidden = true;
   }
@@ -973,8 +1110,27 @@ function initTimetable() {
       return;
     }
     const card = event.target.closest('[data-edit-block]');
-    if (card) openBlockForm(card.dataset.editBlock);
+    if (card) {
+      openBlockForm(card.dataset.editBlock);
+      return;
+    }
+    const col = event.target.closest('.tt-timeline .tt-day');
+    if (col && !event.target.closest('.tt-card')) {
+      const rect = col.getBoundingClientRect();
+      if (rect.height <= 0) return;
+      const { startHour, endHour } = ttViewRange;
+      const totalMin = (endHour - startHour) * 60;
+      let mins = startHour * 60 + ((event.clientY - rect.top) / rect.height) * totalMin;
+      mins = Math.floor(mins / 30) * 30;
+      const maxStart = endHour * 60 - 30;
+      if (mins > maxStart) mins = maxStart;
+      const start = minutesToTime(mins);
+      const end = minutesToTime(Math.min(endHour * 60 - 1, mins + 60));
+      openBlockForm(null, col.dataset.day, start, end);
+    }
   });
+
+  setInterval(updateTtNowLine, 30000);
 
   ttEls.blockCancel.addEventListener('click', closeBlockForm);
   ttEls.blockForm.addEventListener('submit', submitBlockForm);
