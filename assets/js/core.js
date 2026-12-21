@@ -140,7 +140,8 @@ const state = {
 };
 
 
-let memos = readJSON(MEMO_KEY, {});
+let memos = {};
+let panelMemoDraftId = null;
 let events = {};
 let settings = Object.assign(
   { defaultOffsets: DEFAULT_OFFSETS.slice(), notifyEnabled: false },

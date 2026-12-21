@@ -1,17 +1,18 @@
 'use strict';
 
-memos = readJSON(MEMO_KEY, {});
-
 /* ---------------- 备忘 ---------------- */
 
 function hasMemo(key) {
-  const value = memos[key];
-  return typeof value === 'string' && value.trim() !== '';
+  if (typeof memoItemsForDay === 'function') return memoItemsForDay(key).length > 0;
+  return false;
 }
 
 function countMemosIn(year, month) {
   const prefix = `${year}-${pad2(month + 1)}-`;
-  return Object.keys(memos).filter((k) => k.startsWith(prefix) && hasMemo(k)).length;
+  if (typeof memoItemsForDay !== 'function') return 0;
+  return Object.keys(memos)
+    .filter((k) => k.startsWith(prefix))
+    .reduce((sum, key) => sum + memoItemsForDay(key).length, 0);
 }
 
 /* ---------------- 日历渲染 ---------------- */
@@ -134,8 +135,11 @@ function openPanel(key) {
   const isToday = key === todayKey();
   dom.panelDate.textContent =
     `${m} 月 ${d} 日 · 周${WEEKDAY_CN[date.getDay()]}${isToday ? ' · 今天' : ''}`;
-  dom.memo.value = memos[key] || '';
-  dom.saveHint.textContent = '输入即自动保存';
+  const dayMemos = typeof memoItemsForDay === 'function' ? memoItemsForDay(key) : [];
+  const latestMemo = dayMemos.length ? dayMemos[dayMemos.length - 1] : null;
+  panelMemoDraftId = latestMemo ? latestMemo.id : null;
+  dom.memo.value = latestMemo ? latestMemo.text : '';
+  dom.saveHint.textContent = latestMemo ? '输入即自动保存' : '输入即自动保存为一条备忘';
 
   closeEventForm();
   render();
@@ -143,6 +147,7 @@ function openPanel(key) {
   renderFocusSummary();
   renderScheduleList();
   if (typeof renderPanelGoals === 'function') renderPanelGoals();
+  if (typeof renderPanelMemos === 'function') renderPanelMemos();
 
   dom.panel.classList.add('is-open');
   dom.panel.setAttribute('aria-hidden', 'false');
@@ -175,11 +180,35 @@ function saveNow() {
   const key = state.selected;
   const value = dom.memo.value;
 
-  if (value.trim() === '') delete memos[key];
-  else memos[key] = value;
+  if (value.trim() === '') {
+    if (panelMemoDraftId) {
+      removeMemoItem(key, panelMemoDraftId);
+      panelMemoDraftId = null;
+      persistMemos();
+      updateDayVisual(key);
+      if (typeof refreshMemoViews === 'function') refreshMemoViews();
+      dom.saveHint.textContent = '已清空这条备忘';
+    }
+    return;
+  }
 
-  writeJSON(MEMO_KEY, memos);
+  if (panelMemoDraftId) {
+    const item = findMemoItem(key, panelMemoDraftId);
+    if (item) {
+      item.text = value;
+      item.updatedAt = Date.now();
+    } else {
+      const created = createMemoItem(key, value);
+      panelMemoDraftId = created.id;
+    }
+  } else {
+    const created = createMemoItem(key, value);
+    panelMemoDraftId = created.id;
+  }
+
+  persistMemos();
   updateDayVisual(key);
+  if (typeof refreshMemoViews === 'function') refreshMemoViews();
 
   const now = new Date();
   dom.saveHint.textContent = `已保存 ${pad2(now.getHours())}:${pad2(now.getMinutes())}`;

@@ -405,6 +405,40 @@ function daysBetweenKeys(fromKey, toKeyValue) {
   return Math.round((ub - ua) / 86400000);
 }
 
+function buildMemoLane(days) {
+  if (typeof memoItemsForDay !== 'function') return null;
+  const cells = [];
+  days.forEach((d, idx) => {
+    const key = toKey(d);
+    const items = memoItemsForDay(key);
+    if (items.length) cells.push({ key, idx, items });
+  });
+  if (!cells.length) return null;
+
+  const lane = document.createElement('div');
+  lane.className = 'tt-goal-lane tt-memo-lane';
+
+  const label = document.createElement('div');
+  label.className = 'tt-goal-lane__label';
+  label.textContent = '备忘';
+
+  const track = document.createElement('div');
+  track.className = 'tt-goal-lane__track';
+
+  cells.forEach(({ key, idx, items }) => {
+    const bar = document.createElement('div');
+    bar.className = 'tt-memo-bar';
+    bar.style.gridColumn = `${idx + 1} / ${idx + 2}`;
+    bar.dataset.memoKey = key;
+    bar.title = items.map((item) => item.text).join('\n');
+    bar.textContent = items.map((item) => item.text.replace(/\s+/g, ' ').trim()).join(' / ');
+    track.appendChild(bar);
+  });
+
+  lane.append(label, track);
+  return lane;
+}
+
 function buildGoalLane(days) {
   if (typeof goals === 'undefined' || typeof goalStartKey !== 'function') return null;
   const weekStart = toKey(days[0]);
@@ -559,6 +593,8 @@ function renderWeekGrid() {
   });
 
   timeline.append(head);
+  const memoLane = buildMemoLane(days);
+  if (memoLane) timeline.appendChild(memoLane);
   const goalLane = buildGoalLane(days);
   if (goalLane) timeline.appendChild(goalLane);
   timeline.appendChild(body);
@@ -1091,7 +1127,7 @@ function buildPrintDay(key) {
   }
   wrap.appendChild(ul2);
 
-  const memo = memos[key];
+  const memo = typeof memoTextForDay === 'function' ? memoTextForDay(key) : '';
   if (memo && memo.trim()) {
     const t3 = document.createElement('div');
     t3.className = 'print-day-title';
@@ -1157,6 +1193,11 @@ function initTimetable() {
   ttEls.applyTemplate.addEventListener('click', applyTimetableTemplate);
 
   ttEls.grid.addEventListener('click', (event) => {
+    const memoBar = event.target.closest('.tt-memo-bar');
+    if (memoBar) {
+      openMemoAt(memoBar.dataset.memoKey);
+      return;
+    }
     const goalBar = event.target.closest('.tt-goal-bar');
     if (goalBar) {
       openGoals();

@@ -9,6 +9,7 @@ const THEME_KEY = 'study-calendar:theme:v1';
 
 const VIEW_META = {
   calendar: { title: '日历', sub: '模块 A · 学习日历' },
+  memos: { title: '备忘录', sub: '每天可多条 · 联动日历与日程表' },
   timetable: { title: '日程表', sub: '模块 B · 每日日程表' },
   pomodoro: { title: '番茄钟', sub: '模块 D · 番茄学习钟' },
   goals: { title: '目标', sub: '长期目标与短期目标' },
@@ -74,6 +75,10 @@ function navigateTo(nav) {
   }
   if (nav === 'goals') {
     openGoals();
+    return;
+  }
+  if (nav === 'memos') {
+    openMemos();
     return;
   }
   if (nav === 'about') {
@@ -142,9 +147,16 @@ function bindGlobalEvents() {
 
   window.addEventListener('storage', (event) => {
     if (event.key === MEMO_KEY) {
-      memos = readJSON(MEMO_KEY, {});
+      memos = normalizeMemos(readJSON(MEMO_KEY, {}));
       render();
-      if (state.selected) dom.memo.value = memos[state.selected] || '';
+      if (state.selected) {
+        const items = memoItemsForDay(state.selected);
+        const latest = items.length ? items[items.length - 1] : null;
+        panelMemoDraftId = latest ? latest.id : null;
+        dom.memo.value = latest ? latest.text : '';
+      }
+      if (typeof renderMemos === 'function') renderMemos();
+      if (ttModalOpen) renderTimetable();
     }
     if (event.key === EVENT_KEY) {
       events = normalizeEvents(readJSON(EVENT_KEY, {}));
@@ -192,6 +204,7 @@ function initShell() {
   initTimetable();
   initSettings();
   initGoals();
+  initMemos();
 
   const calBtn = document.getElementById('navCalendarBtn');
   if (calBtn) calBtn.addEventListener('click', goCalendar);
