@@ -1300,3 +1300,54 @@ body { min-height: 100%; }
   .content { padding: 6px 14px 88px; }
   .app-header__actions { flex-wrap: wrap; justify-content: flex-end; }
 }
+/* ---------- 关于视图 ---------- */
+
+#aboutView {
+  display: none;
+  padding: 18px 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+#aboutView.is-open { display: block; }
+
+.about-lead {
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--text);
+}
+
+.about-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.about-card {
+  padding: 12px 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.about-card h3 { margin: 0 0 6px; font-size: 13.5px; }
+.about-card p { margin: 0; font-size: 12px; line-height: 1.65; color: var(--muted); }
+
+.about-list {
+  margin: 0 0 16px;
+  padding-left: 18px;
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: var(--muted);
+}
+
+.about-list a { color: var(--accent); }
+
+@media (max-width: 680px) {
+  .about-grid { grid-template-columns: 1fr; }
+  .mobile-nav__item { font-size: 9.5px; }
+}
