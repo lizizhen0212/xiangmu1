@@ -3,7 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>学习工作台 · 日历</title>
+  <title>学习工作台 · 一体化学习日历与专注工具</title>
+  <meta name="description" content="学习工作台：以日期为轴的一体化学习工具，包含日历、日程表、事件提醒、番茄钟与数据备份。纯前端，数据保存在本地。" />
+  <meta name="theme-color" content="#f3f5f8" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0e1117" media="(prefers-color-scheme: dark)" />
+  <link rel="canonical" href="https://lizizhen0212.github.io/xiangmu1/" />
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="assets/icons/icon-192.png" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="学习工作台 · 一体化学习工具" />
+  <meta property="og:description" content="日历、日程表、事件提醒、番茄钟与数据备份，一个以日期为轴的学习工作台。" />
+  <meta property="og:url" content="https://lizizhen0212.github.io/xiangmu1/" />
+  <meta property="og:image" content="https://lizizhen0212.github.io/xiangmu1/assets/icons/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="学习工作台 · 一体化学习工具" />
+  <meta name="twitter:description" content="日历、日程表、事件提醒、番茄钟与数据备份，一个以日期为轴的学习工作台。" />
+  <meta name="twitter:image" content="https://lizizhen0212.github.io/xiangmu1/assets/icons/og-image.png" />
   <link rel="stylesheet" href="assets/style.css" />
 </head>
 <body>
@@ -29,6 +45,9 @@
         </button>
         <button class="side-nav__item" id="settingsBtn" data-nav="settings" type="button">
           <span class="side-nav__icon" aria-hidden="true">⚙</span> 设置
+        </button>
+        <button class="side-nav__item" id="aboutBtn" data-nav="about" type="button">
+          <span class="side-nav__icon" aria-hidden="true">ℹ</span> 关于
         </button>
       </nav>
 
@@ -239,6 +258,44 @@
             </div>
           </div>
         </section>
+
+        <!-- 关于视图 -->
+        <section class="view about-view" id="aboutView" data-view="about" role="region" aria-label="关于">
+          <header class="pomo-modal__head">
+            <h2 class="pomo-modal__title" id="aboutTitle">关于学习工作台</h2>
+            <button class="btn btn--icon" id="aboutClose" type="button" aria-label="返回日历">✕</button>
+          </header>
+          <div class="about-body">
+            <p class="about-lead">一个以「日期」为轴的一体化学习工作台：把日历、日程表、事件提醒、番茄钟和数据备份收进同一个入口。</p>
+            <div class="about-grid">
+              <div class="about-card">
+                <h3>学习日历</h3>
+                <p>月视图、当天备忘、事件与提醒。点开任意一天，就能看到当天要交的作业、要上的课和专注记录。</p>
+              </div>
+              <div class="about-card">
+                <h3>每日日程表</h3>
+                <p>周视图时间块、预置模板、课表导入（CSV 或粘贴文本）以及一键打印。</p>
+              </div>
+              <div class="about-card">
+                <h3>番茄学习钟</h3>
+                <p>番茄钟、自定义倒计时、正计时三种模式，专注记录按天汇总。</p>
+              </div>
+              <div class="about-card">
+                <h3>数据备份</h3>
+                <p>所有数据保存在浏览器本地，可随时导出 JSON 备份或导入恢复，不需要账号。</p>
+              </div>
+            </div>
+            <ul class="about-list">
+              <li><strong>技术</strong>：原生 HTML / CSS / JavaScript，零依赖、无构建工具，可直接静态部署。</li>
+              <li><strong>隐私</strong>：纯前端，不需要服务器和账号，数据只存在访问者自己的浏览器里。</li>
+              <li><strong>仓库</strong>：<a href="https://github.com/lizizhen0212/xiangmu1" target="_blank" rel="noopener">github.com/lizizhen0212/xiangmu1</a></li>
+              <li><strong>版本</strong>：v1.0 · 2026 年 12 月</li>
+            </ul>
+            <div class="about-actions">
+              <button class="btn btn--primary" id="aboutBackBtn" type="button">进入工作台</button>
+            </div>
+          </div>
+        </section>
       </main>
     </div>
   </div>
@@ -249,6 +306,7 @@
     <button class="mobile-nav__item" data-nav="timetable" type="button"><span aria-hidden="true">🗓</span><span>日程表</span></button>
     <button class="mobile-nav__item" data-nav="pomodoro" type="button"><span aria-hidden="true">⏱</span><span>番茄钟</span></button>
     <button class="mobile-nav__item" data-nav="settings" type="button"><span aria-hidden="true">⚙</span><span>设置</span></button>
+    <button class="mobile-nav__item" data-nav="about" type="button"><span aria-hidden="true">ℹ</span><span>关于</span></button>
   </nav>
 
   <div class="scrim" id="scrim" hidden></div>

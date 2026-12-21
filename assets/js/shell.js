@@ -12,6 +12,7 @@ const VIEW_META = {
   timetable: { title: '日程表', sub: '模块 B · 每日日程表' },
   pomodoro: { title: '番茄钟', sub: '模块 D · 番茄学习钟' },
   settings: { title: '设置', sub: '数据备份与偏好' },
+  about: { title: '关于', sub: '学习工作台' },
 };
 
 let currentView = 'calendar';
@@ -45,6 +46,14 @@ function goCalendar() {
   showView('calendar');
 }
 
+function goAbout() {
+  if (ttImportOpen) closeImport();
+  ttModalOpen = false;
+  pomoModalOpen = false;
+  setModalOpen = false;
+  showView('about');
+}
+
 function navigateTo(nav) {
   if (nav === 'calendar') {
     goCalendar();
@@ -60,6 +69,10 @@ function navigateTo(nav) {
   }
   if (nav === 'settings') {
     openSettings();
+    return;
+  }
+  if (nav === 'about') {
+    goAbout();
   }
 }
 
@@ -172,6 +185,13 @@ function initShell() {
 
   const calBtn = document.getElementById('navCalendarBtn');
   if (calBtn) calBtn.addEventListener('click', goCalendar);
+
+  const aboutBtn = document.getElementById('aboutBtn');
+  if (aboutBtn) aboutBtn.addEventListener('click', goAbout);
+  const aboutClose = document.getElementById('aboutClose');
+  if (aboutClose) aboutClose.addEventListener('click', goCalendar);
+  const aboutBack = document.getElementById('aboutBackBtn');
+  if (aboutBack) aboutBack.addEventListener('click', goCalendar);
 
   document.querySelectorAll('.mobile-nav__item').forEach((btn) => {
     btn.addEventListener('click', () => navigateTo(btn.dataset.nav));
