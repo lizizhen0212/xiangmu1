@@ -1351,3 +1351,116 @@ body { min-height: 100%; }
   .about-grid { grid-template-columns: 1fr; }
   .mobile-nav__item { font-size: 9.5px; }
 }
+/* ---------- 日程表时间轴视图 ---------- */
+
+.tt-grid {
+  display: block;
+  overflow-x: auto;
+}
+
+.tt-timeline { min-width: 760px; }
+
+.tt-timeline__head, .tt-timeline__body {
+  display: grid;
+  grid-template-columns: 56px repeat(7, minmax(96px, 1fr));
+  column-gap: 4px;
+}
+
+.tt-timeline__head { margin-bottom: 4px; }
+.tt-timeline__corner { width: 56px; }
+
+.tt-timeline .tt-day__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin: 0;
+  padding: 6px 6px 6px 8px;
+  font-size: 11px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.tt-timeline .tt-day__head strong { font-size: 11px; }
+.tt-timeline .tt-day__head.is-today { border-color: var(--accent-border); background: var(--accent-soft); }
+
+.tt-axis { position: relative; }
+.tt-axis__label {
+  position: absolute;
+  right: 8px;
+  transform: translateY(-50%);
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.tt-timeline .tt-day {
+  position: relative;
+  display: block;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  background-color: var(--surface-2);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    var(--line) 0,
+    var(--line) 1px,
+    transparent 1px,
+    transparent 28px
+  );
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.tt-timeline .tt-day.is-today { background-color: var(--accent-soft); border-color: var(--accent-border); }
+
+.tt-timeline .tt-card {
+  position: absolute;
+  z-index: 1;
+  display: block;
+  margin: 0;
+  padding: 3px 5px;
+  overflow: hidden;
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  font-size: 10px;
+  line-height: 1.25;
+}
+
+.tt-timeline .tt-card--course { background: var(--course-bg); border-left-color: var(--accent); }
+.tt-timeline .tt-card--block { background: var(--success-bg); border-left-color: var(--success); }
+.tt-timeline .tt-card__time { display: block; font-size: 9px; color: var(--muted); }
+.tt-timeline .tt-card__title { display: block; font-size: 10.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tt-timeline .tt-card__meta { display: none; }
+
+.tt-now {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  height: 2px;
+  background: #e5484d;
+  pointer-events: none;
+}
+
+.tt-now[hidden] { display: none; }
+
+.tt-now::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e5484d;
+}
+
+@media (max-width: 680px) {
+  .tt-grid { grid-template-columns: none; }
+  .tt-timeline { min-width: 720px; }
+}
