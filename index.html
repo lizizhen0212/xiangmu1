@@ -13,10 +13,13 @@
         <span class="brand__mark" aria-hidden="true">日</span>
         <div class="brand__text">
           <h1 class="brand__title">学习工作台</h1>
-          <p class="brand__sub">模块 A · 学习日历　|　模块 C · 事件提醒</p>
+          <p class="brand__sub">模块 A · 学习日历　|　模块 C · 事件提醒　|　模块 D · 番茄钟</p>
         </div>
       </div>
-      <button class="btn btn--ghost" id="todayBtn" type="button">回到今天</button>
+      <div class="topbar__actions">
+        <button class="btn btn--ghost" id="pomodoroBtn" type="button">番茄钟</button>
+        <button class="btn btn--ghost" id="todayBtn" type="button">回到今天</button>
+      </div>
     </header>
 
     <div class="notice" id="notice" hidden>
@@ -98,8 +101,79 @@
           <button class="btn btn--ghost btn--block" id="notifyBtn" type="button" hidden>开启系统通知</button>
         </form>
       </section>
+
+      <section class="panel__section">
+        <h3 class="panel__sectionTitle">专注</h3>
+        <p class="focus-summary" id="focusSummary">专注：0 次 · 0 分钟</p>
+      </section>
     </div>
   </aside>
+
+  <div class="pomo-scrim" id="pomoScrim"></div>
+
+  <section class="pomo-modal" id="pomoModal" role="dialog" aria-modal="true" aria-labelledby="pomoTitle" aria-hidden="true">
+    <header class="pomo-modal__head">
+      <h2 class="pomo-modal__title" id="pomoTitle">番茄学习钟</h2>
+      <button class="btn btn--icon" id="pomoClose" type="button" aria-label="关闭">✕</button>
+    </header>
+
+    <div class="pomo-modal__body">
+      <div class="pomo-tabs" role="tablist" aria-label="计时模式">
+        <button class="pomo-tab is-active" type="button" role="tab" data-mode="pomodoro" aria-selected="true">番茄</button>
+        <button class="pomo-tab" type="button" role="tab" data-mode="countdown" aria-selected="false">倒计时</button>
+        <button class="pomo-tab" type="button" role="tab" data-mode="countup" aria-selected="false">正计时</button>
+      </div>
+
+      <p class="pomo-phase" id="pomoPhase">专注 · 未开始</p>
+      <div class="pomo-time" id="pomoTime">25:00</div>
+
+      <div class="pomo-progress" id="pomoProgressWrap" aria-hidden="true">
+        <span id="pomoProgress"></span>
+      </div>
+
+      <div class="pomo-controls">
+        <button class="btn btn--primary" id="pomoStart" type="button">开始</button>
+        <button class="btn" id="pomoReset" type="button" hidden>重置</button>
+        <button class="btn" id="pomoSkip" type="button" hidden>跳过</button>
+        <button class="btn" id="pomoEnd" type="button" hidden>结束并记录</button>
+      </div>
+
+      <label class="pomo-row">
+        <span class="field__label">关联事件（可选，今天未完成）</span>
+        <select class="field__input field__input--single" id="pomoEvent"></select>
+      </label>
+
+      <div class="pomo-config" id="pomoConfigPomodoro">
+        <label class="pomo-config__item">专注
+          <input class="field__input field__input--single" id="pomoFocus" type="number" min="1" max="180" step="1" /> 分钟
+        </label>
+        <label class="pomo-config__item">短休
+          <input class="field__input field__input--single" id="pomoShort" type="number" min="1" max="60" step="1" /> 分钟
+        </label>
+        <label class="pomo-config__item">长休
+          <input class="field__input field__input--single" id="pomoLong" type="number" min="1" max="180" step="1" /> 分钟
+        </label>
+        <label class="pomo-config__item">轮数
+          <input class="field__input field__input--single" id="pomoRounds" type="number" min="1" max="12" step="1" /> 轮
+        </label>
+      </div>
+
+      <div class="pomo-config" id="pomoConfigCountdown" hidden>
+        <label class="pomo-config__item">倒计时
+          <input class="field__input field__input--single" id="pomoCustomMin" type="number" min="1" max="600" step="1" /> 分钟
+        </label>
+      </div>
+
+      <div class="pomo-config" id="pomoConfigCountup" hidden>
+        <p class="pomo-hint">点「结束并记录」才会写入记录，至少 1 分钟。</p>
+      </div>
+
+      <div class="pomo-footer">
+        <label class="pomo-sound"><input type="checkbox" id="pomoSound" /> 提示音</label>
+        <span class="pomo-today" id="pomoToday"></span>
+      </div>
+    </div>
+  </section>
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
